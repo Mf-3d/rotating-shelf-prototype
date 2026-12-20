@@ -22,7 +22,7 @@ function Home() {
       }}
       style={{
         width: "100%",
-        height: "100vh",
+        height: "95vh",
       }}
     >
       <color attach="background" args={["#f0f0f0"]} />

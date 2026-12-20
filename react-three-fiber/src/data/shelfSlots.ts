@@ -15,7 +15,7 @@ export const shelfSlots: ShelfSlot[] = [
   },
   {
     id: "slot-03",
-    productId: "blue-robot",
+    productId: "cliibot",
     position: [0, 1.75, 0.5],
   },
 ];

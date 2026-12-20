@@ -5,8 +5,8 @@ import type { ShelfSlot } from "./ShelfSlot";
 
 describe("createShelfLayout", () => {
   const products: Product[] = [
-    { id: "product-a", model: "/models/a.glb" },
-    { id: "product-b", model: "/models/b.glb" },
+    { id: "product-a", name: "Product A", model: "/models/a.glb" },
+    { id: "product-b", name: "Product B", model: "/models/b.glb" },
   ];
 
   const slots: ShelfSlot[] = [
@@ -44,7 +44,7 @@ describe("createShelfLayout", () => {
 
   it("対応するスロットがない商品も含める", () => {
     const result = createShelfLayout(
-      [...products, { id: "product-c", model: "/models/c.glb" }],
+      [...products, { id: "product-c", name: "Product C", model: "/models/c.glb" }],
       slots,
     );
 

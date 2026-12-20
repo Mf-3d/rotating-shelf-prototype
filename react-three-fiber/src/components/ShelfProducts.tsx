@@ -15,6 +15,7 @@ import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 import { useMemo, useRef, useState } from "react";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
 import { useNavigate } from "react-router";
+import { ProductTooltip } from "./shelf/ProductTooltip";
 
 type ShelfProductsProps = {
   parent: THREE.Object3D;
@@ -24,6 +25,7 @@ type ShelfProductsProps = {
 type ProductInstanceProps = {
   scene: THREE.Object3D;
   slot: ShelfSlot;
+  name: string;
   bone: THREE.Bone;
   camera: THREE.Camera;
   onPointerOver: (event: { stopPropagation: () => void }) => void;
@@ -149,6 +151,12 @@ function ProductModel({ model, slots, parent, bone }: ProductModelProps) {
 
   const camera = useThree((state) => state.camera);
 
+  const product = products.find((item) => item.model === model);
+
+  if (!product) {
+    throw new Error(`Product not found: ${model}`);
+  }
+
   const handleClick = (
     event: { stopPropagation: () => void },
     slot: ShelfSlot,
@@ -182,6 +190,7 @@ function ProductModel({ model, slots, parent, bone }: ProductModelProps) {
             key={slot.id}
             scene={gltf.scene}
             slot={slot}
+            name={product.name}
             onPointerOver={(event) => {
               event.stopPropagation();
 
@@ -203,6 +212,7 @@ function ProductModel({ model, slots, parent, bone }: ProductModelProps) {
             key={slot.id}
             scene={gltf.scene}
             slot={slot}
+            name={product.name}
             onPointerOver={(event) => {
               event.stopPropagation();
 
@@ -229,6 +239,7 @@ function ProductModel({ model, slots, parent, bone }: ProductModelProps) {
 function RegularProduct({
   scene,
   slot,
+  name,
   onPointerOver,
   onPointerOut,
   onClick,
@@ -294,6 +305,7 @@ function RegularProduct({
 
       {isHovered && isInFront(bone, camera, slot.position) && (
         <group position={slot.position} rotation={slot.rotation ?? [0, 0, 0]}>
+          <ProductTooltip name={name} />
           <ProductOutline scene={clonedScene} />
         </group>
       )}
@@ -304,6 +316,7 @@ function RegularProduct({
 function SkinnedProduct({
   scene,
   slot,
+  name,
   onPointerOver,
   onPointerOut,
   onClick,
@@ -368,6 +381,7 @@ function SkinnedProduct({
 
       {isHovered && isInFront(bone, camera, slot.position) && (
         <group position={slot.position} rotation={slot.rotation ?? [0, 0, 0]}>
+          <ProductTooltip name={name} />
           <ProductOutline scene={clonedScene} />
         </group>
       )}
