@@ -19,7 +19,7 @@ export function Shelf() {
   }, [gltf.scene]);
 
   const pole = useMemo(() => {
-    const mesh = gltf.scene.getObjectByName("円_1");
+    const mesh = gltf.scene.getObjectByName("pole");
 
     if (!(mesh instanceof THREE.Mesh)) {
       throw new Error("Shelf pole mesh not found");
@@ -32,7 +32,7 @@ export function Shelf() {
     <>
       <primitive
         object={gltf.scene}
-        onClick={(event: { object: THREE.Mesh; stopPropagation: () => void; }) => {
+        onClick={(event: { object: THREE.Mesh; stopPropagation: () => void; eventObject: { name: string; }; }) => {
           if (event.object === pole) {
             event.stopPropagation();
           }

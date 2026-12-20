@@ -1,4 +1,3 @@
-import { Clone } from "@react-three/drei";
 import { createPortal, useLoader } from "@react-three/fiber";
 import type * as THREE from "three";
 
@@ -7,8 +6,10 @@ import { shelfSlots } from "../data/shelfSlots";
 import { createShelfLayout } from "../domain/shelf/ShelfLayout";
 import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
-import { useEffect, useRef } from "react";
+import { useMemo } from "react";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
+import { Clone } from "@react-three/drei";
+import { useNavigate } from "react-router";
 
 type ShelfProductsProps = {
   parent: THREE.Object3D;
@@ -22,34 +23,83 @@ type ProductModelProps = {
 
 function ProductModel({ model, slots, parent }: ProductModelProps) {
   const gltf = useLoader(gltfLoader, model);
+  const navigate = useNavigate();
 
-  const cloneRefs = useRef<(THREE.Object3D | null)[]>([]);
+  const isSkinned = useMemo(() => {
+    let result = false;
 
-  useEffect(() => {
     gltf.scene.traverse((object) => {
-      console.log({
-        name: object.name,
-        type: object.type,
-        isMesh: (object as THREE.Mesh).isMesh,
-        isSkinnedMesh: (object as THREE.SkinnedMesh).isSkinnedMesh,
-      });
+      if ((object as THREE.SkinnedMesh).isSkinnedMesh) {
+        result = true;
+      }
     });
+
+    return result;
   }, [gltf.scene]);
+
   return createPortal(
     <>
-      {slots.map((slot, index) => (
-        <Clone
-          ref={(object) => {
-            cloneRefs.current[index] = object;
-          }}
-          key={slot.id}
-          object={gltf.scene}
-          position={slot.position}
-          rotation={slot.rotation ?? [0, 0, 0]}
-        />
-      ))}
+      {slots.map((slot) =>
+        isSkinned ? (
+          <SkinnedProduct
+            key={slot.id}
+            scene={gltf.scene}
+            slot={slot}
+            onClick={() => navigate(`/products/${slot.productId}`)}
+          />
+        ) : (
+          <Clone
+            key={slot.id}
+            object={gltf.scene}
+            position={slot.position}
+            rotation={slot.rotation ?? [0, 0, 0]}
+            onPointerOver={(event) => {
+              event.stopPropagation();
+              document.body.style.cursor = "pointer";
+            }}
+            onPointerOut={() => {
+              document.body.style.cursor = "auto";
+            }}
+            onClick={(event) => {
+              event.stopPropagation();
+              navigate(`/products/${slot.productId}`);
+            }}
+          />
+        ),
+      )}
     </>,
     parent,
+  );
+}
+
+function SkinnedProduct({
+  scene,
+  slot,
+  onClick,
+}: {
+  scene: THREE.Object3D;
+  slot: ShelfSlot;
+  onClick: () => void;
+}) {
+  const clonedScene = useMemo(() => skeletonClone(scene), [scene]);
+
+  return (
+    <primitive
+      object={clonedScene}
+      position={slot.position}
+      rotation={slot.rotation ?? [0, 0, 0]}
+      onClick={(event: { stopPropagation: () => void }) => {
+        event.stopPropagation();
+        onClick();
+      }}
+      onPointerOver={(event: { stopPropagation: () => void; }) => {
+        event.stopPropagation();
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = "auto";
+      }}
+    />
   );
 }
 
