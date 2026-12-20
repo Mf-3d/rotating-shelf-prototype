@@ -1,5 +1,10 @@
 import * as THREE from "three";
-import { useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
+import {
+  useFrame,
+  useLoader,
+  useThree,
+  type ThreeEvent,
+} from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { ShelfAnimation } from "./ShelfAnimation";
 import { ShelfProducts } from "./ShelfProducts";
@@ -10,6 +15,7 @@ export function Shelf() {
     pointerId: number;
     previousX: number;
   } | null>(null);
+  const angularVelocity = useRef(0);
 
   const gltf = useLoader(
     gltfLoader,
@@ -82,6 +88,20 @@ export function Shelf() {
     canvas.setPointerCapture(event.pointerId);
   };
 
+  useFrame((_, delta) => {
+    if (dragState.current !== null) return;
+
+    const velocity = angularVelocity.current;
+
+    if (Math.abs(velocity) < 0.0001) {
+      angularVelocity.current = 0;
+      return;
+    }
+
+    shelvesBoneRef.current.rotation.y += velocity;
+    angularVelocity.current *= Math.exp(-3 * delta);
+  });
+
   useEffect(() => {
     const handlePointerMove = (event: PointerEvent) => {
       const state = dragState.current;
@@ -91,7 +111,10 @@ export function Shelf() {
       const deltaX = event.clientX - state.previousX;
       state.previousX = event.clientX;
 
-      shelvesBoneRef.current.rotation.y += deltaX * 0.01;
+      const rotation = deltaX * 0.008;
+
+      shelvesBoneRef.current.rotation.y += rotation;
+      angularVelocity.current = rotation;
     };
 
     const finishDrag = (pointerId: number) => {
