@@ -46,7 +46,7 @@ export function Shelf() {
         }}
       />
 
-      <ShelfProducts parent={shelvesBone} />
+      <ShelfProducts parent={shelvesBone} bone={shelvesBone} />
 
       <ShelfAnimation bone={shelvesBone} />
     </>

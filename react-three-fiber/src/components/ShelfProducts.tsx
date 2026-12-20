@@ -1,5 +1,5 @@
-import { createPortal, useLoader } from "@react-three/fiber";
-import type * as THREE from "three";
+import { createPortal, useLoader, useThree } from "@react-three/fiber";
+import * as THREE from "three";
 
 import { products } from "../data/products";
 import { shelfSlots } from "../data/shelfSlots";
@@ -13,17 +13,61 @@ import { useNavigate } from "react-router";
 
 type ShelfProductsProps = {
   parent: THREE.Object3D;
+  bone: THREE.Bone;
+};
+
+type SkinnedProductProps = {
+  scene: THREE.Object3D;
+  slot: ShelfSlot;
+  onPointerOver: (event: { stopPropagation: () => void }) => void;
+  onPointerOut: (event: { stopPropagation: () => void }) => void;
+  onClick: (event: { stopPropagation: () => void }) => void;
 };
 
 type ProductModelProps = {
   model: string;
   slots: ShelfSlot[];
   parent: THREE.Object3D;
+  bone: THREE.Bone;
 };
 
-function ProductModel({ model, slots, parent }: ProductModelProps) {
+function isInFront(
+  bone: THREE.Bone,
+  camera: THREE.Camera,
+  position: [number, number, number],
+) {
+  const center = bone.getWorldPosition(new THREE.Vector3());
+  const product = bone.localToWorld(new THREE.Vector3(...position));
+  const cameraPosition = camera.getWorldPosition(new THREE.Vector3());
+
+  const toProduct = product.sub(center);
+  const toCamera = cameraPosition.sub(center);
+
+  // 高さの違いは判定から除外
+  toProduct.y = 0;
+  toCamera.y = 0;
+
+  return toProduct.dot(toCamera) > 0;
+}
+
+function ProductModel({ model, slots, parent, bone }: ProductModelProps) {
   const gltf = useLoader(gltfLoader, model);
   const navigate = useNavigate();
+
+  const camera = useThree((state) => state.camera);
+
+  const handleClick = (
+    event: { stopPropagation: () => void },
+    slot: ShelfSlot,
+  ) => {
+    event.stopPropagation();
+
+    if (!isInFront(bone, camera, slot.position)) {
+      return;
+    }
+
+    navigate(`/products/${slot.productId}`);
+  };
 
   const isSkinned = useMemo(() => {
     let result = false;
@@ -45,7 +89,19 @@ function ProductModel({ model, slots, parent }: ProductModelProps) {
             key={slot.id}
             scene={gltf.scene}
             slot={slot}
-            onClick={() => navigate(`/products/${slot.productId}`)}
+            onPointerOver={(event) => {
+              event.stopPropagation();
+
+              if (isInFront(parent as THREE.Bone, camera, slot.position)) {
+                document.body.style.cursor = "pointer";
+              } else {
+                document.body.style.cursor = "auto";
+              }
+            }}
+            onPointerOut={() => {
+              document.body.style.cursor = "auto";
+            }}
+            onClick={(event) => handleClick(event, slot)}
           />
         ) : (
           <Clone
@@ -55,15 +111,17 @@ function ProductModel({ model, slots, parent }: ProductModelProps) {
             rotation={slot.rotation ?? [0, 0, 0]}
             onPointerOver={(event) => {
               event.stopPropagation();
-              document.body.style.cursor = "pointer";
+
+              if (isInFront(parent as THREE.Bone, camera, slot.position)) {
+                document.body.style.cursor = "pointer";
+              } else {
+                document.body.style.cursor = "auto";
+              }
             }}
             onPointerOut={() => {
               document.body.style.cursor = "auto";
             }}
-            onClick={(event) => {
-              event.stopPropagation();
-              navigate(`/products/${slot.productId}`);
-            }}
+            onClick={(event) => handleClick(event, slot)}
           />
         ),
       )}
@@ -75,12 +133,10 @@ function ProductModel({ model, slots, parent }: ProductModelProps) {
 function SkinnedProduct({
   scene,
   slot,
+  onPointerOver,
+  onPointerOut,
   onClick,
-}: {
-  scene: THREE.Object3D;
-  slot: ShelfSlot;
-  onClick: () => void;
-}) {
+}: SkinnedProductProps) {
   const clonedScene = useMemo(() => skeletonClone(scene), [scene]);
 
   return (
@@ -88,22 +144,14 @@ function SkinnedProduct({
       object={clonedScene}
       position={slot.position}
       rotation={slot.rotation ?? [0, 0, 0]}
-      onClick={(event: { stopPropagation: () => void }) => {
-        event.stopPropagation();
-        onClick();
-      }}
-      onPointerOver={(event: { stopPropagation: () => void; }) => {
-        event.stopPropagation();
-        document.body.style.cursor = "pointer";
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = "auto";
-      }}
+      onPointerOver={onPointerOver}
+      onPointerOut={onPointerOut}
+      onClick={onClick}
     />
   );
 }
 
-export function ShelfProducts({ parent }: ShelfProductsProps) {
+export function ShelfProducts({ parent, bone }: ShelfProductsProps) {
   const layout = createShelfLayout(products, shelfSlots);
 
   return (
@@ -114,6 +162,7 @@ export function ShelfProducts({ parent }: ShelfProductsProps) {
           model={product.model}
           slots={slots}
           parent={parent}
+          bone={bone}
         />
       ))}
     </>
