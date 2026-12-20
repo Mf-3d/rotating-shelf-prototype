@@ -12,13 +12,13 @@ function Home() {
   return (
     <Canvas
       camera={{
-        position: [0, 5.5, 10],
+        position: [0, 5.5, 6],
         fov: 45,
         near: 0.1,
         far: 1000,
       }}
       onCreated={({ camera }) => {
-        camera.lookAt(0, 1.8, 0);
+        camera.lookAt(0, 2.4, 0);
       }}
       style={{
         width: "100%",
