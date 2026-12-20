@@ -1,7 +1,14 @@
+import { Route, Routes, useParams } from "react-router";
 import { Canvas } from "@react-three/fiber";
 import { Shelf } from "./components/Shelf";
 
-function App() {
+function ProductDetail() {
+  const { productId } = useParams();
+
+  return <div>Product: {productId}</div>;
+}
+
+function Home() {
   return (
     <Canvas
       camera={{
@@ -19,13 +26,19 @@ function App() {
       }}
     >
       <color attach="background" args={["#f0f0f0"]} />
-
       <ambientLight intensity={2} />
       <directionalLight position={[5, 10, 7]} intensity={2} />
-
       <Shelf />
     </Canvas>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/products/:productId" element={<ProductDetail />} />
+      <Route path="*" element={<div>Not Found</div>} />
+    </Routes>
+  );
+}

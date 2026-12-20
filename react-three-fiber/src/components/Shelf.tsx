@@ -1,20 +1,12 @@
 import * as THREE from "three";
 import { useLoader } from "@react-three/fiber";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { useMemo } from "react";
 import { ShelfAnimation } from "./ShelfAnimation";
+import { ShelfProducts } from "./ShelfProducts";
+import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 
 export function Shelf() {
-  const gltf = useLoader(GLTFLoader, "/models/shelf.glb", (loader) => {
-    const dracoLoader = new DRACOLoader();
-
-    dracoLoader.setDecoderPath(
-      "https://www.gstatic.com/draco/versioned/decoders/1.5.7/",
-    );
-
-    loader.setDRACOLoader(dracoLoader);
-  });
+  const gltf = useLoader(gltfLoader, "/models/shelf.glb");
 
   const shelvesBone = useMemo(() => {
     const bone = gltf.scene.getObjectByName("Shelves");
@@ -26,27 +18,28 @@ export function Shelf() {
     return bone;
   }, [gltf.scene]);
 
-  const productGltf = useLoader(
-    GLTFLoader,
-    "/models/cardboard-box.glb",
-    (loader) => {
-      const dracoLoader = new DRACOLoader();
+  const pole = useMemo(() => {
+    const mesh = gltf.scene.getObjectByName("円_1");
 
-      dracoLoader.setDecoderPath(
-        "https://www.gstatic.com/draco/versioned/decoders/1.5.7/",
-      );
+    if (!(mesh instanceof THREE.Mesh)) {
+      throw new Error("Shelf pole mesh not found");
+    }
 
-      loader.setDRACOLoader(dracoLoader);
-    },
-  );
-
-  shelvesBone!.add(productGltf.scene);
-  productGltf.scene.position.set(0.5, 0.5, 0);
+    return mesh;
+  }, [gltf.scene]);
 
   return (
     <>
-      <primitive object={gltf.scene} />
-      <primitive object={productGltf.scene} />
+      <primitive
+        object={gltf.scene}
+        onClick={(event: { object: THREE.Mesh; stopPropagation: () => void; }) => {
+          if (event.object === pole) {
+            event.stopPropagation();
+          }
+        }}
+      />
+
+      <ShelfProducts parent={shelvesBone} />
 
       <ShelfAnimation bone={shelvesBone} />
     </>
