@@ -1,10 +1,5 @@
-
 import * as THREE from "three";
-import {
-  useLoader,
-  useThree,
-  type ThreeEvent,
-} from "@react-three/fiber";
+import { useLoader, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { ShelfAnimation } from "./ShelfAnimation";
 import { ShelfProducts } from "./ShelfProducts";
@@ -47,22 +42,35 @@ export function Shelf() {
   }, [gltf.scene]);
 
   const dragTargets = useMemo(() => {
-    const names = ["shelves", "pole"];
+    const names = ["pole", "shelves"];
 
     return names.map((name) => {
-      const mesh = gltf.scene.getObjectByName(name);
+      const object = gltf.scene.getObjectByName(name);
 
-      if (!(mesh instanceof THREE.Mesh)) {
-        throw new Error(`Shelf mesh not found: ${name}`);
+      if (!(object instanceof THREE.Object3D)) {
+        throw new Error(`Shelf object not found: ${name}`);
       }
 
-      return mesh;
+      return object;
     });
   }, [gltf.scene]);
 
+  const isDragTarget = (object: THREE.Object3D) => {
+    let current: THREE.Object3D | null = object;
+
+    while (current) {
+      if (dragTargets.includes(current)) {
+        return true;
+      }
+
+      current = current.parent;
+    }
+
+    return false;
+  };
+
   const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
-    if (!dragTargets.includes(event.object as THREE.Mesh)) return;
-    if (dragState.current !== null) return;
+    if (!isDragTarget(event.object)) return;
 
     event.stopPropagation();
 
@@ -113,10 +121,7 @@ export function Shelf() {
     canvas.addEventListener("pointermove", handlePointerMove);
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointercancel", handlePointerCancel);
-    canvas.addEventListener(
-      "lostpointercapture",
-      handleLostPointerCapture,
-    );
+    canvas.addEventListener("lostpointercapture", handleLostPointerCapture);
 
     return () => {
       canvas.removeEventListener("pointermove", handlePointerMove);
