@@ -3,6 +3,7 @@ import {
   useFrame,
   useLoader,
   useThree,
+  type ThreeEvent,
 } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -11,7 +12,7 @@ import { shelfSlots } from "../data/shelfSlots";
 import { createShelfLayout } from "../domain/shelf/ShelfLayout";
 import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
 import { useNavigate } from "react-router";
 
@@ -42,18 +43,35 @@ const FRONT_BRIGHTNESS = 1.0;
 const BACK_BRIGHTNESS = 0.2;
 
 function createOutlineMaterial() {
-  return new THREE.MeshBasicMaterial({
+  const material = new THREE.MeshBasicMaterial({
     color: "#35D9FF",
     side: THREE.BackSide,
     depthWrite: false,
+    toneMapped: false,
   });
+
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `
+        #include <begin_vertex>
+        transformed += normalize(normal) * 0.02;
+      `,
+    );
+  };
+
+  return material;
 }
 
 function createOutlineMesh(mesh: THREE.Mesh) {
   const outline = mesh.clone();
 
   outline.material = createOutlineMaterial();
-  outline.scale.multiplyScalar(1.03);
+
+  outline.raycast = () => {}; // レイキャスト対象から除外
+
+  outline.renderOrder = 1;
+  outline.frustumCulled = false;
 
   return outline;
 }
@@ -217,6 +235,8 @@ function RegularProduct({
   bone,
   camera,
 }: ProductInstanceProps) {
+  const [isHovered, setIsHovered] = useState(false);
+
   const { clonedScene, originalColors } = useMemo(() => {
     const cloned = scene.clone(true);
     cloneMaterials(cloned);
@@ -244,15 +264,33 @@ function RegularProduct({
     setProductBrightness(originalColors, brightness.current);
   });
 
+  const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
+    setIsHovered(true);
+    onPointerOver(event);
+  };
+
+  const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
+    setIsHovered(false);
+    onPointerOut(event);
+  };
+
   return (
-    <primitive
-      object={clonedScene}
-      position={slot.position}
-      rotation={slot.rotation ?? [0, 0, 0]}
-      onPointerOver={onPointerOver}
-      onPointerOut={onPointerOut}
-      onClick={onClick}
-    />
+    <>
+      <primitive
+        object={clonedScene}
+        position={slot.position}
+        rotation={slot.rotation ?? [0, 0, 0]}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+        onClick={onClick}
+      />
+
+      {isHovered && isInFront(bone, camera, slot.position) && (
+        <group position={slot.position} rotation={slot.rotation ?? [0, 0, 0]}>
+          <ProductOutline scene={clonedScene} />
+        </group>
+      )}
+    </>
   );
 }
 
@@ -265,6 +303,8 @@ function SkinnedProduct({
   bone,
   camera,
 }: ProductInstanceProps) {
+  const [isHovered, setIsHovered] = useState(false);
+
   const { clonedScene, originalColors } = useMemo(() => {
     const cloned = skeletonClone(scene);
     cloneMaterials(cloned);
@@ -292,15 +332,33 @@ function SkinnedProduct({
     setProductBrightness(originalColors, brightness.current);
   });
 
+  const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
+    setIsHovered(true);
+    onPointerOver(event);
+  };
+
+  const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
+    setIsHovered(false);
+    onPointerOut(event);
+  };
+
   return (
-    <primitive
+    <>
+      <primitive
       object={clonedScene}
       position={slot.position}
       rotation={slot.rotation ?? [0, 0, 0]}
-      onPointerOver={onPointerOver}
-      onPointerOut={onPointerOut}
+      onPointerOver={handlePointerOver}
+      onPointerOut={handlePointerOut}
       onClick={onClick}
     />
+
+      {isHovered && isInFront(bone, camera, slot.position) && (
+        <group position={slot.position} rotation={slot.rotation ?? [0, 0, 0]}>
+          <ProductOutline scene={clonedScene} />
+        </group>
+      )}
+    </>
   );
 }
 
