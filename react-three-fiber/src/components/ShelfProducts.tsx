@@ -265,11 +265,18 @@ function RegularProduct({
   });
 
   const handlePointerOver = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
     setIsHovered(true);
     onPointerOver(event);
   };
 
   const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
+    const isStillOnProduct = event.intersections.some(
+      (hit) => clonedScene.getObjectById(hit.object.id) !== undefined,
+    );
+
+    if (isStillOnProduct) return;
+
     setIsHovered(false);
     onPointerOut(event);
   };
@@ -338,6 +345,12 @@ function SkinnedProduct({
   };
 
   const handlePointerOut = (event: ThreeEvent<PointerEvent>) => {
+    const isStillOnProduct = event.intersections.some(
+      (hit) => clonedScene.getObjectById(hit.object.id) !== undefined,
+    );
+
+    if (isStillOnProduct) return;
+
     setIsHovered(false);
     onPointerOut(event);
   };
@@ -345,13 +358,13 @@ function SkinnedProduct({
   return (
     <>
       <primitive
-      object={clonedScene}
-      position={slot.position}
-      rotation={slot.rotation ?? [0, 0, 0]}
-      onPointerOver={handlePointerOver}
-      onPointerOut={handlePointerOut}
-      onClick={onClick}
-    />
+        object={clonedScene}
+        position={slot.position}
+        rotation={slot.rotation ?? [0, 0, 0]}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+        onClick={onClick}
+      />
 
       {isHovered && isInFront(bone, camera, slot.position) && (
         <group position={slot.position} rotation={slot.rotation ?? [0, 0, 0]}>
