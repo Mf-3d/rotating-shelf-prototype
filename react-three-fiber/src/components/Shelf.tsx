@@ -6,7 +6,10 @@ import { ShelfProducts } from "./ShelfProducts";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 
 export function Shelf() {
-  const gltf = useLoader(gltfLoader, "/models/shelf.glb");
+  const gltf = useLoader(
+    gltfLoader,
+    `${import.meta.env.BASE_URL}models/shelf.glb`,
+  );
 
   const shelvesBone = useMemo(() => {
     const bone = gltf.scene.getObjectByName("Shelves");
@@ -32,7 +35,11 @@ export function Shelf() {
     <>
       <primitive
         object={gltf.scene}
-        onClick={(event: { object: THREE.Mesh; stopPropagation: () => void; eventObject: { name: string; }; }) => {
+        onClick={(event: {
+          object: THREE.Mesh;
+          stopPropagation: () => void;
+          eventObject: { name: string };
+        }) => {
           if (event.object === pole) {
             event.stopPropagation();
           }

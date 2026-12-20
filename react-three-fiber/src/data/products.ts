@@ -3,10 +3,10 @@ import type { Product } from "../domain/products/Product";
 export const products: Product[] = [
   {
     id: "cardboard-box",
-    model: "/models/cardboard-box.glb",
+    model: `${import.meta.env.BASE_URL}models/cardboard-box.glb`,
   },
   {
     id: "blue-robot",
-    model: "/models/blue-robot.glb",
+    model: `${import.meta.env.BASE_URL}models/blue-robot.glb`,
   },
 ];
