@@ -47,7 +47,7 @@ export function Shelf() {
   }, [gltf.scene]);
 
   const dragTargets = useMemo(() => {
-    const names = ["base", "caster"];
+    const names = ["shelves", "pole"];
 
     return names.map((name) => {
       const mesh = gltf.scene.getObjectByName(name);
