@@ -49,7 +49,7 @@ describe("createShelfLayout", () => {
     );
 
     expect(result[2]).toEqual({
-      product: { id: "product-c", model: "/models/c.glb" },
+      product: { id: "product-c", name: "Product C", model: "/models/c.glb" },
       slots: [],
     });
   });
