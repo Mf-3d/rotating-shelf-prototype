@@ -3,6 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { Shelf } from "./components/Shelf";
 import { useState } from "react";
 import { useShelfData } from "./hooks/useShelfData";
+import { RetroRenderer } from "./components/RetroRenderer";
 
 function ProductDetail() {
   const { productId } = useParams();
@@ -26,6 +27,10 @@ function Home() {
   return (
     <>
       <Canvas
+        dpr={0.9}
+        gl={{
+          antialias: false,
+        }}
         camera={{
           position: [0, 4.8, 6],
           fov: 45,
@@ -56,6 +61,8 @@ function Home() {
             console.log("Selected:", productId);
           }}
         />
+
+        <RetroRenderer />
       </Canvas>
     </>
   );
