@@ -20,6 +20,7 @@ type ShelfProductsProps = {
   products: Product[];
   slots: ShelfSlot[];
   onProductSelect?: (productId: string) => void;
+  onProductSelectSound?: () => void;
   tappedProductId: string | null;
   onProductTap: (productId: string | null) => void;
 };
@@ -46,6 +47,7 @@ type ProductModelProps = {
   parent: THREE.Object3D;
   bone: THREE.Bone;
   onProductSelect?: (productId: string) => void;
+  onProductSelectSound?: () => void;
   isTapped: boolean;
   onProductTap: () => void;
 };
@@ -161,6 +163,7 @@ function ProductModel({
   parent,
   bone,
   onProductSelect,
+  onProductSelectSound,
   isTapped,
   onProductTap,
 }: ProductModelProps) {
@@ -190,11 +193,13 @@ function ProductModel({
     }
 
     if (pointerType === "mouse") {
+      onProductSelectSound?.();
       onProductSelect?.(slot.productId);
       return;
     }
 
     if (isTapped) {
+      onProductSelectSound?.();
       onProductSelect?.(slot.productId);
       return;
     }
@@ -453,6 +458,7 @@ export function ShelfProducts({
   products,
   slots,
   onProductSelect,
+  onProductSelectSound,
   tappedProductId,
   onProductTap,
 }: ShelfProductsProps) {
@@ -468,6 +474,7 @@ export function ShelfProducts({
           parent={parent}
           bone={bone}
           onProductSelect={onProductSelect}
+          onProductSelectSound={onProductSelectSound}
           isTapped={tappedProductId === product.id}
           onProductTap={() => {
             onProductTap(product.id);

@@ -259,6 +259,9 @@ export function Shelf({
         onProductSelect={onProductSelect}
         tappedProductId={tappedProductId}
         onProductTap={onProductTap}
+        onProductSelectSound={() => {
+          soundController.current?.playSelect();
+        }}
       />
 
       <ShelfAnimation bone={shelvesBone} />
