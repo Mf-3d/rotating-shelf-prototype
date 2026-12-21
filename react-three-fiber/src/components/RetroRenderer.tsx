@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 export function RetroRenderer() {
   const { size, gl, scene, camera } = useThree();
 
+  const frameInterval = 1 / 30;
+  const elapsedTime = useRef(0);
   const renderTarget = useRef<THREE.WebGLRenderTarget | null>(null);
   const outputScene = useRef(new THREE.Scene());
   const outputCamera = useRef(new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1));
@@ -46,7 +48,15 @@ export function RetroRenderer() {
   }, [size.width, size.height]);
 
   // 低解像度描画と画面への出力
-  useFrame(() => {
+  useFrame((_, delta) => {
+    elapsedTime.current += delta;
+
+    if (elapsedTime.current < frameInterval) {
+      return;
+    }
+
+    elapsedTime.current %= frameInterval;
+
     const target = renderTarget.current;
 
     if (target === null) return;
