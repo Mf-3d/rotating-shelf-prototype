@@ -1,9 +1,8 @@
 import { Route, Routes, useParams } from "react-router";
 import { Canvas } from "@react-three/fiber";
 import { Shelf } from "./components/Shelf";
-import { shelfSlots } from "./data/shelfSlots";
-import { products } from "./data/products";
 import { useState } from "react";
+import { useShelfData } from "./hooks/useShelfData";
 
 function ProductDetail() {
   const { productId } = useParams();
@@ -13,6 +12,16 @@ function ProductDetail() {
 
 function Home() {
   const [tappedProductId, setTappedProductId] = useState<string | null>(null);
+
+  const { products, shelfSlots, isLoading, error } = useShelfData();
+
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
+
+  if (error) {
+    return <div>{error}</div>;
+  }
 
   return (
     <>

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "cardboard-box",
+    "name": "Cardboard Box",
+    "model": "models/cardboard-box.glb"
+  },
+  {
+    "id": "cliibot",
+    "name": "Cliibot",
+    "model": "models/blue-robot.glb"
+  }
+]
