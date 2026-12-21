@@ -1,6 +1,5 @@
-export type ShelfSlot = {
-  id: string;
-  productId: string;
-  position: [number, number, number];
-  rotation?: [number, number, number];
+type ShelfProps = {
+  products: Product[];
+  slots: ShelfSlot[];
+  onProductSelect?: (productId: string) => void;
 };

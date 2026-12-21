@@ -1,6 +1,8 @@
 import { Route, Routes, useParams } from "react-router";
 import { Canvas } from "@react-three/fiber";
 import { Shelf } from "./components/Shelf";
+import { shelfSlots } from "./data/shelfSlots";
+import { products } from "./data/products";
 
 function ProductDetail() {
   const { productId } = useParams();
@@ -28,7 +30,13 @@ function Home() {
       <color attach="background" args={["#f0f0f0"]} />
       <ambientLight intensity={2} />
       <directionalLight position={[5, 10, 7]} intensity={2} />
-      <Shelf />
+      <Shelf
+        products={products}
+        slots={shelfSlots}
+        onProductSelect={(productId) => {
+          console.log("Selected:", productId);
+        }}
+      />
     </Canvas>
   );
 }

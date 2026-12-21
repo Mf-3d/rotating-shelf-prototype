@@ -10,8 +10,20 @@ import { ShelfAnimation } from "./ShelfAnimation";
 import { ShelfProducts } from "./ShelfProducts";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 import { ShelfSoundController } from "../infrastructure/audio/shelfSoundController";
+import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
+import type { Product } from "../domain/products/Product";
 
-export function Shelf() {
+type ShelfProps = {
+  products: Product[];
+  slots: ShelfSlot[];
+  onProductSelect?: (productId: string) => void;
+};
+
+export function Shelf({
+  products,
+  slots,
+  onProductSelect,
+}: ShelfProps) {
   const dragState = useRef<{
     pointerId: number;
     previousX: number;
@@ -209,7 +221,13 @@ export function Shelf() {
         }}
       />
 
-      <ShelfProducts parent={shelvesBone} bone={shelvesBone} />
+      <ShelfProducts
+  parent={shelvesBone}
+  bone={shelvesBone}
+  products={products}
+  slots={slots}
+  onProductSelect={onProductSelect}
+/>
 
       <ShelfAnimation bone={shelvesBone} />
     </>

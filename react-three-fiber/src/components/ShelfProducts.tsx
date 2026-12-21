@@ -6,20 +6,20 @@ import {
   type ThreeEvent,
 } from "@react-three/fiber";
 import * as THREE from "three";
-
-import { products } from "../data/products";
-import { shelfSlots } from "../data/shelfSlots";
 import { createShelfLayout } from "../domain/shelf/ShelfLayout";
 import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 import { useMemo, useRef, useState } from "react";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
-import { useNavigate } from "react-router";
 import { ProductTooltip } from "./shelf/ProductTooltip";
+import type { Product } from "../domain/products/Product";
 
 type ShelfProductsProps = {
   parent: THREE.Object3D;
   bone: THREE.Bone;
+  products: Product[];
+  slots: ShelfSlot[];
+  onProductSelect?: (productId: string) => void;
 };
 
 type ProductInstanceProps = {
@@ -34,10 +34,11 @@ type ProductInstanceProps = {
 };
 
 type ProductModelProps = {
-  model: string;
+  product: Product;
   slots: ShelfSlot[];
   parent: THREE.Object3D;
   bone: THREE.Bone;
+  onProductSelect?: (productId: string) => void;
 };
 
 const FADE_SPEED = 8;
@@ -145,17 +146,16 @@ function getOriginalColors(root: THREE.Object3D) {
   return colors;
 }
 
-function ProductModel({ model, slots, parent, bone }: ProductModelProps) {
-  const gltf = useLoader(gltfLoader, model);
-  const navigate = useNavigate();
+function ProductModel({
+  product,
+  slots,
+  parent,
+  bone,
+  onProductSelect,
+}: ProductModelProps) {
+  const gltf = useLoader(gltfLoader, product.model);
 
   const camera = useThree((state) => state.camera);
-
-  const product = products.find((item) => item.model === model);
-
-  if (!product) {
-    throw new Error(`Product not found: ${model}`);
-  }
 
   const handleClick = (
     event: { stopPropagation: () => void },
@@ -167,7 +167,7 @@ function ProductModel({ model, slots, parent, bone }: ProductModelProps) {
       return;
     }
 
-    navigate(`/products/${slot.productId}`);
+    onProductSelect?.(slot.productId);
   };
 
   const isSkinned = useMemo(() => {
@@ -405,18 +405,25 @@ function ProductOutline({ scene }: { scene: THREE.Object3D }) {
   return <primitive object={outlineScene} />;
 }
 
-export function ShelfProducts({ parent, bone }: ShelfProductsProps) {
-  const layout = createShelfLayout(products, shelfSlots);
+export function ShelfProducts({
+  parent,
+  bone,
+  products,
+  slots,
+  onProductSelect,
+}: ShelfProductsProps) {
+  const layout = createShelfLayout(products, slots);
 
   return (
     <>
       {layout.map(({ product, slots }) => (
         <ProductModel
           key={product.id}
-          model={product.model}
+          product={product}
           slots={slots}
           parent={parent}
           bone={bone}
+          onProductSelect={onProductSelect}
         />
       ))}
     </>
