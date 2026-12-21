@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { Route, Routes, useParams } from "react-router";
 import { Canvas } from "@react-three/fiber";
-import { Shelf } from "./components/Shelf";
 import { useState } from "react";
-import { useShelfData } from "./hooks/useShelfData";
-import { RetroRenderer } from "./components/RetroRenderer";
-import { CheckerboardGround } from "./components/CheckerboardGround";
+import { Shelf } from "./features/shelf";
+import { useShelfData } from "./features/shelf";
+import { RetroRenderer } from "./features/shelf/components/RetroRenderer";
+import { CheckerboardGround } from "./features/shelf/components/CheckerboardGround";
 
 function ProductDetail() {
   const { productId } = useParams();

@@ -11,7 +11,7 @@ import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 import { useMemo, useRef, useState } from "react";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
-import { ProductTooltip } from "./shelf/ProductTooltip";
+import { ProductTooltip } from "./ProductTooltip";
 import type { Product } from "../domain/products/Product";
 
 type ShelfProductsProps = {

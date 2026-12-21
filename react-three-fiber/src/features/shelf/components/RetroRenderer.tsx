@@ -13,6 +13,8 @@ export function RetroRenderer() {
 
   // RenderTargetと出力用Planeの生成・破棄
   useEffect(() => {
+    const scene = outputScene.current;
+
     const target = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
@@ -26,10 +28,10 @@ export function RetroRenderer() {
     const plane = new THREE.Mesh(geometry, material);
 
     renderTarget.current = target;
-    outputScene.current.add(plane);
+    scene.add(plane);
 
     return () => {
-      outputScene.current.remove(plane);
+      scene.remove(plane);
 
       geometry.dispose();
       material.dispose();
