@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { ShelfAnimation } from "./ShelfAnimation";
 import { ShelfProducts } from "./ShelfProducts";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
+import { ShelfSoundController } from "../infrastructure/audio/shelfSoundController";
 
 export function Shelf() {
   const dragState = useRef<{
@@ -16,6 +17,23 @@ export function Shelf() {
     previousX: number;
   } | null>(null);
   const angularVelocity = useRef(0);
+  const soundController = useRef<ShelfSoundController | null>(null);
+
+  useEffect(() => {
+    const controller = new ShelfSoundController();
+    soundController.current = controller;
+
+    void controller
+      .load(`${import.meta.env.BASE_URL}sounds/shelf-rotation.ogg`)
+      .catch((error: unknown) => {
+        console.error("Failed to load shelf sound:", error);
+      });
+
+    return () => {
+      controller.dispose();
+      soundController.current = null;
+    };
+  }, []);
 
   const gltf = useLoader(
     gltfLoader,
@@ -86,15 +104,24 @@ export function Shelf() {
     };
 
     canvas.setPointerCapture(event.pointerId);
+
+    void soundController.current?.play();
   };
 
   useFrame((_, delta) => {
-    if (dragState.current !== null) return;
-
     const velocity = angularVelocity.current;
+
+    if (Math.abs(velocity) >= 0.0001) {
+      void soundController.current?.play();
+    }
+
+    soundController.current?.setVolume(velocity);
+
+    if (dragState.current !== null) return;
 
     if (Math.abs(velocity) < 0.0001) {
       angularVelocity.current = 0;
+      soundController.current?.stop();
       return;
     }
 
