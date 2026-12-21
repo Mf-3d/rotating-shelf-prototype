@@ -56,6 +56,14 @@ export function Shelf({
     `${import.meta.env.BASE_URL}models/shelf.glb`,
   );
 
+  useEffect(() => {
+    gltf.scene.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+      }
+    });
+  }, [gltf.scene]);
+
   const gl = useThree((state) => state.gl);
   const canvas = gl.domElement;
 

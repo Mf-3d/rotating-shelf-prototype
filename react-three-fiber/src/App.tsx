@@ -1,9 +1,11 @@
+import * as THREE from "three";
 import { Route, Routes, useParams } from "react-router";
 import { Canvas } from "@react-three/fiber";
 import { Shelf } from "./components/Shelf";
 import { useState } from "react";
 import { useShelfData } from "./hooks/useShelfData";
 import { RetroRenderer } from "./components/RetroRenderer";
+import { CheckerboardGround } from "./components/CheckerboardGround";
 
 function ProductDetail() {
   const { productId } = useParams();
@@ -27,9 +29,11 @@ function Home() {
   return (
     <>
       <Canvas
+        shadows
         dpr={0.9}
         gl={{
           antialias: false,
+          toneMapping: THREE.NoToneMapping,
         }}
         camera={{
           position: [0, 4.8, 6],
@@ -50,8 +54,19 @@ function Home() {
         }}
       >
         <color attach="background" args={["#f0f0f0"]} />
-        <ambientLight intensity={2} />
-        <directionalLight position={[5, 10, 7]} intensity={2} />
+        <fog attach="fog" args={["#f0f0f0", 7, 18]} />
+
+        <ambientLight intensity={1.2} />
+        <directionalLight
+          position={[5, 10, 7]}
+          intensity={1.5}
+          castShadow
+          shadow-mapSize-width={512}
+          shadow-mapSize-height={512}
+        />
+
+        <CheckerboardGround />
+
         <Shelf
           products={products}
           slots={shelfSlots}
