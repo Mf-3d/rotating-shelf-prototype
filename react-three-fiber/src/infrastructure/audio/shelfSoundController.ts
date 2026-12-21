@@ -1,13 +1,18 @@
 export class ShelfSoundController {
-  private context: AudioContext;
   private buffer: AudioBuffer | null = null;
   private source: AudioBufferSourceNode | null = null;
-  private gain: GainNode;
+  private context: AudioContext | null = null;
+  private gain: GainNode | null = null;
+  private audioData: ArrayBuffer | null = null;
   private isStarting = false;
   private isDisposed = false;
   private loadPromise: Promise<void> | null = null;
 
-  constructor() {
+  constructor() {}
+
+  private initialize() {
+    if (this.context) return;
+
     this.context = new AudioContext();
     this.gain = this.context.createGain();
 
@@ -22,16 +27,20 @@ export class ShelfSoundController {
         throw new Error(`Failed to load sound: ${response.status}`);
       }
 
-      const bytes = await response.arrayBuffer();
-
-      const buffer = await this.context.decodeAudioData(bytes);
-
-      if (this.isDisposed) return;
-
-      this.buffer = buffer;
+      this.audioData = await response.arrayBuffer();
     })();
 
     return this.loadPromise;
+  }
+
+  async unlock() {
+    if (this.isDisposed) return;
+
+    this.initialize();
+
+    if (this.context?.state === "suspended") {
+      await this.context.resume();
+    }
   }
 
   async play() {
@@ -40,17 +49,20 @@ export class ShelfSoundController {
     this.isStarting = true;
 
     try {
+      await this.unlock();
+
       if (!this.buffer && this.loadPromise) {
         await this.loadPromise;
+
+        if (this.audioData && this.context) {
+          this.buffer = await this.context.decodeAudioData(this.audioData);
+          this.audioData = null;
+        }
       }
 
-      if (!this.buffer) return;
-
-      if (this.context.state === "suspended") {
-        await this.context.resume();
+      if (!this.buffer || this.isDisposed || !this.context || !this.gain) {
+        return;
       }
-
-      if (this.isDisposed) return;
 
       const source = this.context.createBufferSource();
 
@@ -82,13 +94,15 @@ export class ShelfSoundController {
     this.isDisposed = true;
 
     this.stop();
-    this.gain.disconnect();
+    this.gain?.disconnect();
 
-    void this.context.close();
+    if (this.context) {
+      void this.context.close();
+    }
   }
 
   setVolume(velocity: number) {
-    if (this.isDisposed) return;
+    if (this.isDisposed || !this.gain || !this.context) return;
 
     const maxVolume = 0.65;
     const maxVelocity = 0.08;

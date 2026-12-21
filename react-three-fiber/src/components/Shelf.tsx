@@ -19,11 +19,7 @@ type ShelfProps = {
   onProductSelect?: (productId: string) => void;
 };
 
-export function Shelf({
-  products,
-  slots,
-  onProductSelect,
-}: ShelfProps) {
+export function Shelf({ products, slots, onProductSelect }: ShelfProps) {
   const dragState = useRef<{
     pointerId: number;
     previousX: number;
@@ -123,10 +119,6 @@ export function Shelf({
   useFrame((_, delta) => {
     const velocity = angularVelocity.current;
 
-    if (Math.abs(velocity) >= 0.0001) {
-      void soundController.current?.play();
-    }
-
     soundController.current?.setVolume(velocity);
 
     if (dragState.current !== null) return;
@@ -141,7 +133,19 @@ export function Shelf({
     angularVelocity.current *= Math.exp(-3 * delta);
   });
 
+  const handleClick = () => {
+    void soundController.current?.unlock();
+  };
+
   useEffect(() => {
+    const handleWheel = (event: WheelEvent) => {
+      const rotation = event.deltaY * 0.001;
+
+      angularVelocity.current = rotation;
+
+      void soundController.current?.play();
+    };
+
     const handlePointerMove = (event: PointerEvent) => {
       const state = dragState.current;
 
@@ -150,7 +154,7 @@ export function Shelf({
       const deltaX = event.clientX - state.previousX;
       state.previousX = event.clientX;
 
-      const rotation = deltaX * 0.008;
+      const rotation = deltaX * 0.005;
 
       shelvesBoneRef.current.rotation.y += rotation;
       angularVelocity.current = rotation;
@@ -184,6 +188,10 @@ export function Shelf({
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointercancel", handlePointerCancel);
     canvas.addEventListener("lostpointercapture", handleLostPointerCapture);
+    canvas.addEventListener("wheel", handleWheel, {
+      passive: true,
+    });
+    canvas.addEventListener("click", handleClick);
 
     return () => {
       canvas.removeEventListener("pointermove", handlePointerMove);
@@ -193,6 +201,8 @@ export function Shelf({
         "lostpointercapture",
         handleLostPointerCapture,
       );
+      canvas.removeEventListener("wheel", handleWheel);
+      canvas.removeEventListener("click", handleClick);
 
       const state = dragState.current;
 
@@ -222,12 +232,12 @@ export function Shelf({
       />
 
       <ShelfProducts
-  parent={shelvesBone}
-  bone={shelvesBone}
-  products={products}
-  slots={slots}
-  onProductSelect={onProductSelect}
-/>
+        parent={shelvesBone}
+        bone={shelvesBone}
+        products={products}
+        slots={slots}
+        onProductSelect={onProductSelect}
+      />
 
       <ShelfAnimation bone={shelvesBone} />
     </>
