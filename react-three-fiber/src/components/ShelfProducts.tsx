@@ -20,6 +20,8 @@ type ShelfProductsProps = {
   products: Product[];
   slots: ShelfSlot[];
   onProductSelect?: (productId: string) => void;
+  tappedProductId: string | null;
+  onProductTap: (productId: string | null) => void;
 };
 
 type ProductInstanceProps = {
@@ -28,9 +30,14 @@ type ProductInstanceProps = {
   name: string;
   bone: THREE.Bone;
   camera: THREE.Camera;
+  isTapped: boolean;
   onPointerOver: (event: { stopPropagation: () => void }) => void;
   onPointerOut: (event: { stopPropagation: () => void }) => void;
-  onClick: (event: { stopPropagation: () => void }) => void;
+  onClick: (event: {
+    stopPropagation: () => void;
+    nativeEvent: PointerEvent;
+  }) => void;
+  onPointerDown: (event: ThreeEvent<PointerEvent>) => void;
 };
 
 type ProductModelProps = {
@@ -39,6 +46,8 @@ type ProductModelProps = {
   parent: THREE.Object3D;
   bone: THREE.Bone;
   onProductSelect?: (productId: string) => void;
+  isTapped: boolean;
+  onProductTap: () => void;
 };
 
 const FADE_SPEED = 8;
@@ -152,13 +161,26 @@ function ProductModel({
   parent,
   bone,
   onProductSelect,
+  isTapped,
+  onProductTap,
 }: ProductModelProps) {
+  const [pointerType, setPointerType] = useState<string>("mouse");
+
   const gltf = useLoader(gltfLoader, product.model);
 
   const camera = useThree((state) => state.camera);
 
+  const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+
+    setPointerType(event.pointerType);
+  };
+
   const handleClick = (
-    event: { stopPropagation: () => void },
+    event: {
+      stopPropagation: () => void;
+      nativeEvent: PointerEvent;
+    },
     slot: ShelfSlot,
   ) => {
     event.stopPropagation();
@@ -167,7 +189,17 @@ function ProductModel({
       return;
     }
 
-    onProductSelect?.(slot.productId);
+    if (pointerType === "mouse") {
+      onProductSelect?.(slot.productId);
+      return;
+    }
+
+    if (isTapped) {
+      onProductSelect?.(slot.productId);
+      return;
+    }
+
+    onProductTap();
   };
 
   const isSkinned = useMemo(() => {
@@ -191,6 +223,7 @@ function ProductModel({
             scene={gltf.scene}
             slot={slot}
             name={product.name}
+            isTapped={isTapped}
             onPointerOver={(event) => {
               event.stopPropagation();
 
@@ -203,6 +236,7 @@ function ProductModel({
             onPointerOut={() => {
               document.body.style.cursor = "auto";
             }}
+            onPointerDown={handlePointerDown}
             onClick={(event) => handleClick(event, slot)}
             bone={bone}
             camera={camera}
@@ -213,6 +247,7 @@ function ProductModel({
             scene={gltf.scene}
             slot={slot}
             name={product.name}
+            isTapped={isTapped}
             onPointerOver={(event) => {
               event.stopPropagation();
 
@@ -225,6 +260,7 @@ function ProductModel({
             onPointerOut={() => {
               document.body.style.cursor = "auto";
             }}
+            onPointerDown={handlePointerDown}
             onClick={(event) => handleClick(event, slot)}
             bone={bone}
             camera={camera}
@@ -240,8 +276,10 @@ function RegularProduct({
   scene,
   slot,
   name,
+  isTapped,
   onPointerOver,
   onPointerOut,
+  onPointerDown,
   onClick,
   bone,
   camera,
@@ -300,10 +338,11 @@ function RegularProduct({
         rotation={slot.rotation ?? [0, 0, 0]}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
+        onPointerDown={onPointerDown}
         onClick={onClick}
       />
 
-      {isHovered && isInFront(bone, camera, slot.position) && (
+      {(isHovered || isTapped) && isInFront(bone, camera, slot.position) && (
         <group position={slot.position} rotation={slot.rotation ?? [0, 0, 0]}>
           <ProductTooltip name={name} />
           <ProductOutline scene={clonedScene} />
@@ -317,8 +356,10 @@ function SkinnedProduct({
   scene,
   slot,
   name,
+  isTapped,
   onPointerOver,
   onPointerOut,
+  onPointerDown,
   onClick,
   bone,
   camera,
@@ -376,10 +417,11 @@ function SkinnedProduct({
         rotation={slot.rotation ?? [0, 0, 0]}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
+        onPointerDown={onPointerDown}
         onClick={onClick}
       />
 
-      {isHovered && isInFront(bone, camera, slot.position) && (
+      {(isHovered || isTapped) && isInFront(bone, camera, slot.position) && (
         <group position={slot.position} rotation={slot.rotation ?? [0, 0, 0]}>
           <ProductTooltip name={name} />
           <ProductOutline scene={clonedScene} />
@@ -411,6 +453,8 @@ export function ShelfProducts({
   products,
   slots,
   onProductSelect,
+  tappedProductId,
+  onProductTap,
 }: ShelfProductsProps) {
   const layout = createShelfLayout(products, slots);
 
@@ -424,6 +468,10 @@ export function ShelfProducts({
           parent={parent}
           bone={bone}
           onProductSelect={onProductSelect}
+          isTapped={tappedProductId === product.id}
+          onProductTap={() => {
+            onProductTap(product.id);
+          }}
         />
       ))}
     </>

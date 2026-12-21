@@ -17,9 +17,17 @@ type ShelfProps = {
   products: Product[];
   slots: ShelfSlot[];
   onProductSelect?: (productId: string) => void;
+  tappedProductId: string | null;
+  onProductTap: (productId: string | null) => void;
 };
 
-export function Shelf({ products, slots, onProductSelect }: ShelfProps) {
+export function Shelf({
+  products,
+  slots,
+  onProductSelect,
+  tappedProductId,
+  onProductTap,
+}: ShelfProps) {
   const dragState = useRef<{
     pointerId: number;
     previousX: number;
@@ -106,6 +114,8 @@ export function Shelf({ products, slots, onProductSelect }: ShelfProps) {
 
     event.stopPropagation();
 
+    onProductTap(null);
+
     dragState.current = {
       pointerId: event.pointerId,
       previousX: event.clientX,
@@ -139,6 +149,8 @@ export function Shelf({ products, slots, onProductSelect }: ShelfProps) {
 
   useEffect(() => {
     const handleWheel = (event: WheelEvent) => {
+      onProductTap(null);
+
       const rotation = event.deltaY * 0.001;
 
       angularVelocity.current = rotation;
@@ -214,7 +226,7 @@ export function Shelf({ products, slots, onProductSelect }: ShelfProps) {
         dragState.current = null;
       }
     };
-  }, [canvas]);
+  }, [canvas, onProductTap]);
 
   return (
     <>
@@ -237,6 +249,8 @@ export function Shelf({ products, slots, onProductSelect }: ShelfProps) {
         products={products}
         slots={slots}
         onProductSelect={onProductSelect}
+        tappedProductId={tappedProductId}
+        onProductTap={onProductTap}
       />
 
       <ShelfAnimation bone={shelvesBone} />

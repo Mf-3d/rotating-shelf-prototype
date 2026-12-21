@@ -3,6 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { Shelf } from "./components/Shelf";
 import { shelfSlots } from "./data/shelfSlots";
 import { products } from "./data/products";
+import { useState } from "react";
 
 function ProductDetail() {
   const { productId } = useParams();
@@ -11,33 +12,43 @@ function ProductDetail() {
 }
 
 function Home() {
+  const [tappedProductId, setTappedProductId] = useState<string | null>(null);
+
   return (
-    <Canvas
-      camera={{
-        position: [0, 4.8, 6],
-        fov: 45,
-        near: 0.1,
-        far: 1000,
-      }}
-      onCreated={({ camera }) => {
-        camera.lookAt(0, 2.8, 0);
-      }}
-      style={{
-        width: "100%",
-        height: "95vh",
-      }}
-    >
-      <color attach="background" args={["#f0f0f0"]} />
-      <ambientLight intensity={2} />
-      <directionalLight position={[5, 10, 7]} intensity={2} />
-      <Shelf
-        products={products}
-        slots={shelfSlots}
-        onProductSelect={(productId) => {
-          console.log("Selected:", productId);
+    <>
+      <Canvas
+        camera={{
+          position: [0, 4.8, 6],
+          fov: 45,
+          near: 0.1,
+          far: 1000,
         }}
-      />
-    </Canvas>
+        onCreated={({ camera }) => {
+          camera.lookAt(0, 2.8, 0);
+        }}
+        onPointerMissed={() => {
+          setTappedProductId(null);
+        }}
+        style={{
+          width: "100%",
+          height: "95vh",
+          touchAction: "none",
+        }}
+      >
+        <color attach="background" args={["#f0f0f0"]} />
+        <ambientLight intensity={2} />
+        <directionalLight position={[5, 10, 7]} intensity={2} />
+        <Shelf
+          products={products}
+          slots={shelfSlots}
+          tappedProductId={tappedProductId}
+          onProductTap={setTappedProductId}
+          onProductSelect={(productId) => {
+            console.log("Selected:", productId);
+          }}
+        />
+      </Canvas>
+    </>
   );
 }
 
