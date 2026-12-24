@@ -1,78 +1,44 @@
+import type { AudioManager } from "../../../../shared/audio/AudioManager";
+
 export class ShelfSoundController {
-  private buffer: AudioBuffer | null = null;
-  private source: AudioBufferSourceNode | null = null;
-  private context: AudioContext | null = null;
-  private gain: GainNode | null = null;
-  private audioData: ArrayBuffer | null = null;
   private isStarting = false;
   private isDisposed = false;
   private loadPromise: Promise<void> | null = null;
+  private readonly audioManager: AudioManager;
+  private readonly soundId: string;
 
-  constructor() {}
-
-  private initialize() {
-    if (this.context) return;
-
-    this.context = new AudioContext();
-    this.gain = this.context.createGain();
-
-    this.gain.connect(this.context.destination);
+  constructor(audioManager: AudioManager, soundId: string) {
+    this.audioManager = audioManager;
+    this.soundId = soundId;
   }
 
-  load(url: string) {
-    this.loadPromise = (async () => {
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        throw new Error(`Failed to load sound: ${response.status}`);
-      }
-
-      this.audioData = await response.arrayBuffer();
-    })();
+  load(url: string): Promise<void> {
+    this.loadPromise = this.audioManager.loadSound(this.soundId, url);
 
     return this.loadPromise;
   }
 
-  async unlock() {
+  async unlock(): Promise<void> {
     if (this.isDisposed) return;
 
-    this.initialize();
-
-    if (this.context?.state === "suspended") {
-      await this.context.resume();
-    }
+    await this.audioManager.resume();
   }
 
-  async play() {
-    if (this.source || this.isStarting || this.isDisposed) return;
+  async play(): Promise<void> {
+    if (this.isStarting || this.isDisposed) return;
 
     this.isStarting = true;
 
     try {
       await this.unlock();
 
-      if (!this.buffer && this.loadPromise) {
+      if (this.loadPromise) {
         await this.loadPromise;
-
-        if (this.audioData && this.context) {
-          this.buffer = await this.context.decodeAudioData(this.audioData);
-          this.audioData = null;
-        }
       }
 
-      if (!this.buffer || this.isDisposed || !this.context || !this.gain) {
-        return;
-      }
+      if (this.isDisposed) return;
 
-      const source = this.context.createBufferSource();
-
-      source.buffer = this.buffer;
-      source.loop = true;
-      source.connect(this.gain);
-
-      source.start();
-
-      this.source = source;
+      this.audioManager.playLoop(this.soundId);
     } catch (error) {
       console.error("Failed to play shelf sound:", error);
     } finally {
@@ -80,35 +46,24 @@ export class ShelfSoundController {
     }
   }
 
-  stop() {
-    if (!this.source) return;
-
-    this.source.stop();
-    this.source.disconnect();
-    this.source = null;
+  stop(): void {
+    this.audioManager.stopLoop(this.soundId);
   }
 
-  dispose() {
+  dispose(): void {
     if (this.isDisposed) return;
 
     this.isDisposed = true;
-
     this.stop();
-    this.gain?.disconnect();
-
-    if (this.context) {
-      void this.context.close();
-    }
   }
 
-  setVolume(velocity: number) {
-    if (this.isDisposed || !this.gain || !this.context) return;
+  setVolume(velocity: number): void {
+    if (this.isDisposed) return;
 
-    const maxVolume = 0.65;
+    const maxVolume = 0.85;
     const maxVelocity = 0.08;
-
     const volume = Math.min(Math.abs(velocity) / maxVelocity, 1) * maxVolume;
 
-    this.gain.gain.setTargetAtTime(volume, this.context.currentTime, 0.08);
+    this.audioManager.setLoopVolume(this.soundId, volume);
   }
 }

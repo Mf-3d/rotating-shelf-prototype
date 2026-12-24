@@ -1,5 +1,10 @@
 import type { AudioChannel, AudioVolumeSettings } from "./audioTypes";
 
+type LoopSound = {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+};
+
 export class AudioManager {
   private readonly defaultVolumes: AudioVolumeSettings = {
     master: 1,
@@ -9,6 +14,7 @@ export class AudioManager {
 
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly loadingSounds = new Map<string, Promise<void>>();
+  private readonly loopSounds = new Map<string, LoopSound>();
 
   private readonly context: AudioContext;
 
@@ -131,6 +137,55 @@ export class AudioManager {
 
   hasSound(id: string): boolean {
     return this.buffers.has(id);
+  }
+
+  playLoop(id: string): void {
+    if (this.loopSounds.has(id)) return;
+
+    const buffer = this.buffers.get(id);
+
+    if (!buffer) {
+      throw new Error(`Audio not found: ${id}`);
+    }
+
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+
+    source.buffer = buffer;
+    source.loop = true;
+
+    source.connect(gain);
+    gain.connect(this.seGain);
+
+    source.start();
+
+    this.loopSounds.set(id, { source, gain });
+  }
+
+  stopLoop(id: string): void {
+    const loopSound = this.loopSounds.get(id);
+
+    if (!loopSound) return;
+
+    loopSound.source.stop();
+    loopSound.source.disconnect();
+    loopSound.gain.disconnect();
+
+    this.loopSounds.delete(id);
+  }
+
+  setLoopVolume(id: string, volume: number): void {
+    const loopSound = this.loopSounds.get(id);
+
+    if (!loopSound) return;
+
+    const normalizedVolume = Math.max(0, Math.min(1, volume));
+
+    loopSound.gain.gain.setTargetAtTime(
+      normalizedVolume,
+      this.context.currentTime,
+      0.08,
+    );
   }
 
   playBgm(id: string): void {

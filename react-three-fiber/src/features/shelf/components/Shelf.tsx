@@ -37,7 +37,8 @@ export function Shelf({
   const soundController = useRef<ShelfSoundController | null>(null);
 
   useEffect(() => {
-    const controller = new ShelfSoundController();
+    const controller = new ShelfSoundController(audioManager, "shelf-rotation");
+
     soundController.current = controller;
 
     void controller

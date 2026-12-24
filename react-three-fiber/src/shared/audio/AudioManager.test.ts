@@ -37,6 +37,7 @@ type GainMock = {
     setValueAtTime: ReturnType<typeof vi.fn>;
     linearRampToValueAtTime: ReturnType<typeof vi.fn>;
     exponentialRampToValueAtTime: ReturnType<typeof vi.fn>;
+    setTargetAtTime: ReturnType<typeof vi.fn>;
   };
   connect: ReturnType<typeof vi.fn>;
   disconnect: ReturnType<typeof vi.fn>;
@@ -49,6 +50,7 @@ const createGainMock = (): GainMock => ({
     setValueAtTime: vi.fn(),
     linearRampToValueAtTime: vi.fn(),
     exponentialRampToValueAtTime: vi.fn(),
+    setTargetAtTime: vi.fn(),
   },
   connect: vi.fn(),
   disconnect: vi.fn(),
@@ -438,6 +440,125 @@ describe("AudioManager", () => {
 
       expect(oscillator.disconnect).toHaveBeenCalledOnce();
       expect(audioContext.gainNodes[4].disconnect).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("playLoop()", () => {
+    it("ループ音声を生成して再生する", async () => {
+      mockSuccessfulAudioFetch();
+
+      await audioManager.loadSound("test-loop", "/test.ogg");
+
+      audioManager.playLoop("test-loop");
+
+      const source = audioContext.bufferSources[0];
+      const gain = audioContext.gainNodes[4];
+
+      expect(source.loop).toBe(true);
+      expect(source.start).toHaveBeenCalledOnce();
+      expect(source.connect).toHaveBeenCalledWith(gain);
+      expect(gain.connect).toHaveBeenCalledWith(audioContext.seGain);
+    });
+
+    it("同じIDのループ音声を二重に再生しない", async () => {
+      mockSuccessfulAudioFetch();
+
+      await audioManager.loadSound("test-loop", "/test.ogg");
+
+      audioManager.playLoop("test-loop");
+      audioManager.playLoop("test-loop");
+
+      expect(audioContext.bufferSources).toHaveLength(1);
+      expect(audioContext.bufferSources[0].start).toHaveBeenCalledOnce();
+    });
+
+    it("存在しない音声IDを指定するとエラーを投げる", () => {
+      expect(() => audioManager.playLoop("unknown")).toThrow(
+        "Audio not found: unknown",
+      );
+    });
+  });
+
+  describe("stopLoop()", () => {
+    it("ループ音声を停止してノードを解放する", async () => {
+      mockSuccessfulAudioFetch();
+
+      await audioManager.loadSound("test-loop", "/test.ogg");
+      audioManager.playLoop("test-loop");
+
+      const source = audioContext.bufferSources[0];
+      const gain = audioContext.gainNodes[4];
+
+      audioManager.stopLoop("test-loop");
+
+      expect(source.stop).toHaveBeenCalledOnce();
+      expect(source.disconnect).toHaveBeenCalledOnce();
+      expect(gain.disconnect).toHaveBeenCalledOnce();
+    });
+
+    it("再生中でない音声IDを指定しても何もしない", () => {
+      expect(() => audioManager.stopLoop("unknown")).not.toThrow();
+
+      expect(audioContext.bufferSources).toHaveLength(0);
+    });
+  });
+
+  describe("setLoopVolume()", () => {
+    it("ループ音声の音量を変更する", async () => {
+      mockSuccessfulAudioFetch();
+
+      await audioManager.loadSound("test-loop", "/test.ogg");
+      audioManager.playLoop("test-loop");
+
+      const gain = audioContext.gainNodes[4];
+
+      audioManager.setLoopVolume("test-loop", 0.5);
+
+      expect(gain.gain.setTargetAtTime).toHaveBeenCalledWith(
+        0.5,
+        audioContext.currentTime,
+        0.08,
+      );
+    });
+
+    it("音量が1を超える場合は1に制限する", async () => {
+      mockSuccessfulAudioFetch();
+
+      await audioManager.loadSound("test-loop", "/test.ogg");
+      audioManager.playLoop("test-loop");
+
+      const gain = audioContext.gainNodes[4];
+
+      audioManager.setLoopVolume("test-loop", 1.5);
+
+      expect(gain.gain.setTargetAtTime).toHaveBeenCalledWith(
+        1,
+        audioContext.currentTime,
+        0.08,
+      );
+    });
+
+    it("音量が0未満の場合は0に制限する", async () => {
+      mockSuccessfulAudioFetch();
+
+      await audioManager.loadSound("test-loop", "/test.ogg");
+      audioManager.playLoop("test-loop");
+
+      const gain = audioContext.gainNodes[4];
+
+      audioManager.setLoopVolume("test-loop", -0.5);
+
+      expect(gain.gain.setTargetAtTime).toHaveBeenCalledWith(
+        0,
+        audioContext.currentTime,
+        0.08,
+      );
+    });
+
+    it("再生中でない音声IDの音量を変更しようとしても何もしない", () => {
+      expect(() => audioManager.setLoopVolume("unknown", 0.5)).not.toThrow();
+
+      expect(audioContext.gainNodes).toHaveLength(4);
     });
   });
 

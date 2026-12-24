@@ -1,7 +1,12 @@
 import * as THREE from "three";
 import { useEffect, useMemo } from "react";
+import { MeshReflectorMaterial } from "@react-three/drei";
 
-export function CheckerboardGround() {
+type CheckerboardGroundProps = {
+  size?: number;
+};
+
+export function CheckerboardGround({ size = 60 }: CheckerboardGroundProps): React.JSX.Element {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 64;
@@ -25,10 +30,10 @@ export function CheckerboardGround() {
     checkerTexture.colorSpace = THREE.SRGBColorSpace;
     checkerTexture.wrapS = THREE.RepeatWrapping;
     checkerTexture.wrapT = THREE.RepeatWrapping;
-    checkerTexture.repeat.set(10, 10);
+    checkerTexture.repeat.set(size / 3, size / 3);
 
     return checkerTexture;
-  }, []);
+  }, [size]);
 
   useEffect(() => {
     return () => {
@@ -37,13 +42,18 @@ export function CheckerboardGround() {
   }, [texture]);
 
   return (
-    <mesh
-      rotation={[-Math.PI / 2, 0, 0]}
-      position={[0, 0, 0]}
-      receiveShadow
-    >
-      <planeGeometry args={[30, 30]} />
-      <meshStandardMaterial map={texture} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+      <planeGeometry args={[size, size]} />
+      <MeshReflectorMaterial
+        map={texture}
+        mirror={0.5}
+        mixStrength={0.8}
+        blur={[300, 100]}
+        resolution={512}
+        mixBlur={1}
+        roughness={0.8}
+        depthScale={0}
+      />
     </mesh>
   );
 }

@@ -4,8 +4,8 @@ import { Canvas } from "@react-three/fiber";
 import { useState } from "react";
 import { Shelf } from "./features/shelf";
 import { useShelfData } from "./features/shelf";
-import { RetroRenderer } from "./features/shelf/components/RetroRenderer";
-import { CheckerboardGround } from "./features/shelf/components/CheckerboardGround";
+import { RetroRenderer } from "./shared/components/RetroRenderer";
+import { CheckerboardGround } from "./shared/components/CheckerboardGround";
 import { AudioProvider } from "./shared/audio/AudioProvider";
 
 function ProductDetail() {
