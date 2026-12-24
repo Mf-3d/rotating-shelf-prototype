@@ -44,12 +44,6 @@ export function AudioProvider({ children }: AudioProviderProps): React.JSX.Eleme
     };
   }, []);
 
-  useEffect(() => {
-    if (!isAudioReady || !isAudioUnlocked) return;
-
-    audioManager.playPlaylist(["drift-ice", "ice-interlude", "frozen-world"]);
-  }, [isAudioReady, isAudioUnlocked]);
-
   return (
     <AudioContext.Provider value={{ isAudioReady, isAudioUnlocked }}>
       {children}
