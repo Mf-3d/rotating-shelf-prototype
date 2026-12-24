@@ -20,19 +20,17 @@ function Home() {
     return <div>{error}</div>;
   }
 
-  return (
-    <AudioProvider>
-      <ShelfScene products={products} shelfSlots={shelfSlots} />
-    </AudioProvider>
-  );
+  return <ShelfScene products={products} shelfSlots={shelfSlots} />;
 }
 
-export default function App() {
+export default function App(): React.JSX.Element {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/products/:productId" element={<ProductDetail />} />
-      <Route path="*" element={<div>Not Found</div>} />
-    </Routes>
+    <AudioProvider>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/products/:productId" element={<ProductDetail />} />
+        <Route path="*" element={<div>Not Found</div>} />
+      </Routes>
+    </AudioProvider>
   );
 }

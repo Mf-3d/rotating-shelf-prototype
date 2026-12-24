@@ -7,7 +7,9 @@ type AudioProviderProps = {
   children: ReactNode;
 };
 
-export function AudioProvider({ children }: AudioProviderProps): React.JSX.Element {
+export function AudioProvider({
+  children,
+}: AudioProviderProps): React.JSX.Element {
   const [isAudioReady, setIsAudioReady] = useState(false);
   const [isAudioUnlocked, setIsAudioUnlocked] = useState(false);
 
@@ -15,12 +17,18 @@ export function AudioProvider({ children }: AudioProviderProps): React.JSX.Eleme
     let isMounted = true;
 
     Promise.all(
-      Object.values(audioAssets).map((asset) => audioManager.loadSound(asset.id, asset.src))
-    ).then(() => {
-      if (isMounted) {
-        setIsAudioReady(true);
-      }
-    });
+      Object.values(audioAssets).map((asset) =>
+        audioManager.loadSound(asset.id, asset.src),
+      ),
+    )
+      .then(() => {
+        if (isMounted) {
+          setIsAudioReady(true);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("Failed to load audio assets:", error);
+      });
 
     return () => {
       isMounted = false;
