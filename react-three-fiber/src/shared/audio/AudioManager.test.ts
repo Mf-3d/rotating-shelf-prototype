@@ -6,8 +6,7 @@ type AudioFetchResponse = {
   arrayBuffer: () => Promise<ArrayBuffer>;
 };
 
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-const mockSuccessfulAudioFetch = () => {
+const mockSuccessfulAudioFetch = (): ReturnType<typeof vi.fn> => {
   const fetchMock = vi.fn(async () => ({
     ok: true,
     arrayBuffer: async () => new ArrayBuffer(8),
@@ -18,14 +17,29 @@ const mockSuccessfulAudioFetch = () => {
   return fetchMock;
 };
 
+type OscillatorMock = {
+  type: OscillatorType;
+  frequency: {
+    setValueAtTime: ReturnType<typeof vi.fn>;
+    exponentialRampToValueAtTime: ReturnType<typeof vi.fn>;
+  };
+  connect: ReturnType<typeof vi.fn>;
+  start: ReturnType<typeof vi.fn>;
+  stop: ReturnType<typeof vi.fn>;
+  disconnect: ReturnType<typeof vi.fn>;
+  onended: (() => void) | null;
+};
+
 type GainMock = {
   gain: {
     value: number;
     cancelScheduledValues: ReturnType<typeof vi.fn>;
     setValueAtTime: ReturnType<typeof vi.fn>;
     linearRampToValueAtTime: ReturnType<typeof vi.fn>;
+    exponentialRampToValueAtTime: ReturnType<typeof vi.fn>;
   };
   connect: ReturnType<typeof vi.fn>;
+  disconnect: ReturnType<typeof vi.fn>;
 };
 
 const createGainMock = (): GainMock => ({
@@ -34,8 +48,10 @@ const createGainMock = (): GainMock => ({
     cancelScheduledValues: vi.fn(),
     setValueAtTime: vi.fn(),
     linearRampToValueAtTime: vi.fn(),
+    exponentialRampToValueAtTime: vi.fn(),
   },
   connect: vi.fn(),
+  disconnect: vi.fn(),
 });
 
 type BufferSourceMock = {
@@ -54,6 +70,7 @@ class AudioContextMock {
 
   readonly gainNodes: GainMock[] = [];
   readonly bufferSources: BufferSourceMock[] = [];
+  readonly oscillators: OscillatorMock[] = [];
 
   constructor() {
     AudioContextMock.instance = this;
@@ -95,6 +112,24 @@ class AudioContextMock {
     this.bufferSources.push(source);
 
     return source;
+  });
+  createOscillator = vi.fn((): OscillatorMock => {
+    const oscillator: OscillatorMock = {
+      type: "sine",
+      frequency: {
+        setValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+      },
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+      disconnect: vi.fn(),
+      onended: null,
+    };
+
+    this.oscillators.push(oscillator);
+
+    return oscillator;
   });
 
   get masterGain(): GainMock {
@@ -224,7 +259,7 @@ describe("AudioManager", () => {
         () =>
           new Promise<AudioFetchResponse>((resolve) => {
             resolveFetch = resolve;
-          })
+          }),
       );
 
       vi.stubGlobal("fetch", fetchMock);
@@ -250,12 +285,12 @@ describe("AudioManager", () => {
         vi.fn(async () => ({
           ok: false,
           arrayBuffer: vi.fn(),
-        }))
+        })),
       );
 
-      await expect(audioManager.loadSound("test", "/audio/test.mp3")).rejects.toThrow(
-        "Failed to load audio: /audio/test.mp3"
-      );
+      await expect(
+        audioManager.loadSound("test", "/audio/test.mp3"),
+      ).rejects.toThrow("Failed to load audio: /audio/test.mp3");
 
       expect(audioManager.hasSound("test")).toBe(false);
     });
@@ -266,15 +301,15 @@ describe("AudioManager", () => {
         vi.fn(async () => ({
           ok: true,
           arrayBuffer: vi.fn(async () => new ArrayBuffer(8)),
-        }))
+        })),
       );
 
       const error = new Error("Decode failed");
       vi.spyOn(audioContext, "decodeAudioData").mockRejectedValue(error);
 
-      await expect(audioManager.loadSound("test", "/audio/test.mp3")).rejects.toThrow(
-        "Decode failed"
-      );
+      await expect(
+        audioManager.loadSound("test", "/audio/test.mp3"),
+      ).rejects.toThrow("Decode failed");
 
       expect(audioManager.hasSound("test")).toBe(false);
     });
@@ -290,7 +325,9 @@ describe("AudioManager", () => {
 
       vi.stubGlobal("fetch", fetchMock);
 
-      await expect(audioManager.loadSound("test", "/audio/test.mp3")).rejects.toThrow();
+      await expect(
+        audioManager.loadSound("test", "/audio/test.mp3"),
+      ).rejects.toThrow();
 
       await audioManager.loadSound("test", "/audio/test.mp3");
 
@@ -359,6 +396,51 @@ describe("AudioManager", () => {
     });
   });
 
+  describe("playSelect()", () => {
+    it("選択音を生成して再生する", () => {
+      audioManager.playSelect();
+
+      expect(audioContext.createOscillator).toHaveBeenCalledOnce();
+
+      const oscillator = audioContext.oscillators[0];
+
+      expect(oscillator.type).toBe("square");
+      expect(oscillator.frequency.setValueAtTime).toHaveBeenCalledWith(
+        880,
+        audioContext.currentTime,
+      );
+      expect(
+        oscillator.frequency.exponentialRampToValueAtTime,
+      ).toHaveBeenCalledWith(1320, audioContext.currentTime + 0.06);
+
+      expect(oscillator.start).toHaveBeenCalledWith(audioContext.currentTime);
+      expect(oscillator.stop).toHaveBeenCalledWith(
+        audioContext.currentTime + 0.12,
+      );
+    });
+
+    it("SEチャンネルに接続する", () => {
+      audioManager.playSelect();
+
+      const oscillator = audioContext.oscillators[0];
+      const gain = audioContext.gainNodes[4];
+
+      expect(oscillator.connect).toHaveBeenCalledWith(gain);
+      expect(gain.connect).toHaveBeenCalledWith(audioContext.seGain);
+    });
+
+    it("再生終了後にノードを切断する", () => {
+      audioManager.playSelect();
+
+      const oscillator = audioContext.oscillators[0];
+
+      oscillator.onended?.();
+
+      expect(oscillator.disconnect).toHaveBeenCalledOnce();
+      expect(audioContext.gainNodes[4].disconnect).toHaveBeenCalledOnce();
+    });
+  });
+
   describe("playBgm()", () => {
     it("BGMを再生できる", async () => {
       mockSuccessfulAudioFetch();
@@ -384,11 +466,14 @@ describe("AudioManager", () => {
 
       const fadeGain = audioContext.bgmFadeGain;
 
-      expect(fadeGain.gain.setValueAtTime).toHaveBeenCalledWith(0, audioContext.currentTime);
+      expect(fadeGain.gain.setValueAtTime).toHaveBeenCalledWith(
+        0,
+        audioContext.currentTime,
+      );
 
       expect(fadeGain.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
         1,
-        audioContext.currentTime + 10
+        audioContext.currentTime + 10,
       );
     });
 
@@ -514,10 +599,9 @@ describe("AudioManager", () => {
 
       audioManager.stopBgm();
 
-      expect(audioContext.bgmFadeGain.gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(
-        0,
-        audioContext.currentTime + 10
-      );
+      expect(
+        audioContext.bgmFadeGain.gain.linearRampToValueAtTime,
+      ).toHaveBeenLastCalledWith(0, audioContext.currentTime + 10);
     });
 
     it("10秒後にBGMを停止する", async () => {

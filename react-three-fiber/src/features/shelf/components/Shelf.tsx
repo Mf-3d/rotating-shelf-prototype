@@ -12,6 +12,7 @@ import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 import { ShelfSoundController } from "../infrastructure/audio/shelfSoundController";
 import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
 import type { Product } from "../domain/products/Product";
+import { audioManager } from "../../../shared/audio/audioInstance";
 
 type ShelfProps = {
   products: Product[];
@@ -260,7 +261,7 @@ export function Shelf({
         tappedProductId={tappedProductId}
         onProductTap={onProductTap}
         onProductSelectSound={() => {
-          soundController.current?.playSelect();
+          audioManager.playSelect();
         }}
       />
 

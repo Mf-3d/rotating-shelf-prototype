@@ -6,6 +6,7 @@ import { Shelf } from "./features/shelf";
 import { useShelfData } from "./features/shelf";
 import { RetroRenderer } from "./features/shelf/components/RetroRenderer";
 import { CheckerboardGround } from "./features/shelf/components/CheckerboardGround";
+import { AudioProvider } from "./shared/audio/AudioProvider";
 
 function ProductDetail() {
   const { productId } = useParams();
@@ -27,7 +28,7 @@ function Home() {
   }
 
   return (
-    <>
+    <AudioProvider>
       <Canvas
         shadows
         dpr={0.9}
@@ -79,7 +80,7 @@ function Home() {
 
         <RetroRenderer />
       </Canvas>
-    </>
+    </AudioProvider>
   );
 }
 

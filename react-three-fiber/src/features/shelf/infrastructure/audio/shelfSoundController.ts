@@ -111,31 +111,4 @@ export class ShelfSoundController {
 
     this.gain.gain.setTargetAtTime(volume, this.context.currentTime, 0.08);
   }
-
-  playSelect() {
-    if (this.isDisposed || !this.context) return;
-
-    const oscillator = this.context.createOscillator();
-    const gain = this.context.createGain();
-
-    const now = this.context.currentTime;
-
-    oscillator.type = "square";
-    oscillator.frequency.setValueAtTime(880, now);
-    oscillator.frequency.exponentialRampToValueAtTime(1320, now + 0.06);
-
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-
-    oscillator.connect(gain);
-    gain.connect(this.context.destination);
-
-    oscillator.start(now);
-    oscillator.stop(now + 0.12);
-
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      gain.disconnect();
-    };
-  }
 }
