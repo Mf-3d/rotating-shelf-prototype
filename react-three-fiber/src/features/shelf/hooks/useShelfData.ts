@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import type { Product } from "../domain/products/Product";
+import type { Exhibit } from "../../../shared/domain/exhibits/Exhibit";
 import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
 import { loadShelfData } from "../data/loadShelfData";
 
 export function useShelfData() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [exhibits, setExhibits] = useState<Exhibit[]>([]);
   const [shelfSlots, setShelfSlots] = useState<ShelfSlot[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +14,7 @@ export function useShelfData() {
       try {
         const data = await loadShelfData();
 
-        setProducts(data.products);
+        setExhibits(data.exhibits);
         setShelfSlots(data.shelfSlots);
       } catch (error) {
         console.error(error);
@@ -28,9 +28,9 @@ export function useShelfData() {
   }, []);
 
   return {
-  products,
-  shelfSlots,
-  isLoading,
-  error,
-};
+    exhibits,
+    shelfSlots,
+    isLoading,
+    error,
+  };
 }

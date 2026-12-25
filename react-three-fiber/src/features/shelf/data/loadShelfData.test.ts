@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadShelfData } from "./loadShelfData";
+import type { Exhibit } from "../../../shared/domain/exhibits/Exhibit";
 
 describe("loadShelfData", () => {
   beforeEach(() => {
@@ -7,11 +8,14 @@ describe("loadShelfData", () => {
   });
 
   it("商品データと棚配置データを読み込める", async () => {
-    const products = [
+    const exhibits = [
       {
         id: "cliibot",
-        name: "Cliibot",
-        model: "models/blue-robot.glb",
+        title: "Cliibot",
+        iconPath: "assets/images/cliibot.png",
+        models: {
+          rotatingShelf: "assets/models/blue-robot.glb",
+        },
       },
     ];
 
@@ -29,7 +33,7 @@ describe("loadShelfData", () => {
         .fn()
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => products,
+          json: async () => exhibits,
         })
         .mockResolvedValueOnce({
           ok: true,
@@ -39,22 +43,18 @@ describe("loadShelfData", () => {
 
     const result = await loadShelfData();
 
-    expect(result.products).toEqual([
-      {
-        ...products[0],
-        model: `${import.meta.env.BASE_URL}models/blue-robot.glb`,
-      },
-    ]);
+    expect(result.exhibits).toEqual(exhibits);
 
     expect(result.shelfSlots).toEqual(shelfSlots);
   });
 
   it("存在しない商品IDを参照する棚配置は拒否する", async () => {
-    const products = [
+    const exhibits: Exhibit[] = [
       {
         id: "cliibot",
-        name: "Cliibot",
-        model: "models/blue-robot.glb",
+        title: "Cliibot",
+        iconPath: "assets/images/cliibot.png",
+        models: { rotatingShelf: "models/blue-robot.glb" },
       },
     ];
 
@@ -72,7 +72,7 @@ describe("loadShelfData", () => {
         .fn()
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => products,
+          json: async () => exhibits,
         })
         .mockResolvedValueOnce({
           ok: true,
@@ -81,7 +81,7 @@ describe("loadShelfData", () => {
     );
 
     await expect(loadShelfData()).rejects.toThrow(
-      "Shelf slots reference unknown products: slot-01 -> unknown-product",
+      "Shelf slots reference unknown exhibits: slot-01 -> unknown-product",
     );
   });
 

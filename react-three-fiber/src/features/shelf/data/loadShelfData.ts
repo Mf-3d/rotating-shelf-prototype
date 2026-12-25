@@ -1,4 +1,4 @@
-import { ProductsSchema } from "./schemas/ProductSchema";
+import { ExhibitsSchema } from "../../../shared/domain/exhibits/ExhibitSchema";
 import { ShelfSlotsSchema } from "./schemas/ShelfSlotSchema";
 
 export async function loadShelfData() {
@@ -12,32 +12,27 @@ export async function loadShelfData() {
   }
 
   const productsJson: unknown = await productsResponse.json();
-  const productsData = ProductsSchema.parse(productsJson);
+  const exhibits = ExhibitsSchema.parse(productsJson);
 
   const shelfSlotsJson: unknown = await shelfSlotsResponse.json();
   const shelfSlots = ShelfSlotsSchema.parse(shelfSlotsJson);
 
-  const productIds = new Set(productsData.map((product) => product.id));
+  const exhibitIds = new Set(exhibits.map((exhibit) => exhibit.id));
 
   const invalidSlots = shelfSlots.filter(
-    (slot) => !productIds.has(slot.productId),
+    (slot) => !exhibitIds.has(slot.productId),
   );
 
   if (invalidSlots.length > 0) {
     throw new Error(
-      `Shelf slots reference unknown products: ${invalidSlots
+      `Shelf slots reference unknown exhibits: ${invalidSlots
         .map(({ id, productId }) => `${id} -> ${productId}`)
         .join(", ")}`,
     );
   }
 
-  const products = productsData.map((product) => ({
-    ...product,
-    model: `${import.meta.env.BASE_URL}${product.model}`,
-  }));
-
   return {
-    products,
+    exhibits,
     shelfSlots,
   };
 }

@@ -11,11 +11,11 @@ import { ShelfProducts } from "./ShelfProducts";
 import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 import { ShelfSoundController } from "../infrastructure/audio/shelfSoundController";
 import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
-import type { Product } from "../domain/products/Product";
 import { audioManager } from "../../../shared/audio/audioInstance";
+import type { Exhibit } from "../../../shared/domain/exhibits/Exhibit";
 
 type ShelfProps = {
-  products: Product[];
+  exhibits: Exhibit[];
   slots: ShelfSlot[];
   onProductSelect?: (productId: string) => void;
   tappedProductId: string | null;
@@ -23,7 +23,7 @@ type ShelfProps = {
 };
 
 export function Shelf({
-  products,
+  exhibits,
   slots,
   onProductSelect,
   tappedProductId,
@@ -42,7 +42,7 @@ export function Shelf({
     soundController.current = controller;
 
     void controller
-      .load(`${import.meta.env.BASE_URL}sounds/shelf-rotation.ogg`)
+      .load(`${import.meta.env.BASE_URL}assets/sounds/shelf-rotation.ogg`)
       .catch((error: unknown) => {
         console.error("Failed to load shelf sound:", error);
       });
@@ -55,7 +55,7 @@ export function Shelf({
 
   const gltf = useLoader(
     gltfLoader,
-    `${import.meta.env.BASE_URL}models/shelf.glb`,
+    `${import.meta.env.BASE_URL}assets/models/shelf.glb`,
   );
 
   useEffect(() => {
@@ -256,7 +256,7 @@ export function Shelf({
       <ShelfProducts
         parent={shelvesBone}
         bone={shelvesBone}
-        products={products}
+        exhibits={exhibits}
         slots={slots}
         onProductSelect={onProductSelect}
         tappedProductId={tappedProductId}

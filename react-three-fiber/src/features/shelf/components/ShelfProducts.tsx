@@ -12,12 +12,12 @@ import { gltfLoader } from "../infrastructure/models/createGLTFLoader";
 import { useMemo, useRef, useState } from "react";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
 import { ProductTooltip } from "./ProductTooltip";
-import type { Product } from "../domain/products/Product";
+import type { Exhibit } from "../../../shared/domain/exhibits/Exhibit";
 
 type ShelfProductsProps = {
   parent: THREE.Object3D;
   bone: THREE.Bone;
-  products: Product[];
+  exhibits: Exhibit[];
   slots: ShelfSlot[];
   onProductSelect?: (productId: string) => void;
   onProductSelectSound?: () => void;
@@ -42,7 +42,7 @@ type ProductInstanceProps = {
 };
 
 type ProductModelProps = {
-  product: Product;
+  exhibit: Exhibit;
   slots: ShelfSlot[];
   parent: THREE.Object3D;
   bone: THREE.Bone;
@@ -158,7 +158,7 @@ function getOriginalColors(root: THREE.Object3D) {
 }
 
 function ProductModel({
-  product,
+  exhibit,
   slots,
   parent,
   bone,
@@ -169,7 +169,17 @@ function ProductModel({
 }: ProductModelProps) {
   const [pointerType, setPointerType] = useState<string>("mouse");
 
-  const gltf = useLoader(gltfLoader, product.model);
+  const modelPath = `${import.meta.env.BASE_URL}${exhibit.models.rotatingShelf}`;
+
+  console.log("BASE_URL:", import.meta.env.BASE_URL);
+  console.log("modelPath:", modelPath);
+  if (!modelPath) {
+    throw new Error(
+      `Rotating shelf model not found for exhibit: ${exhibit.id}`,
+    );
+  }
+
+  const gltf = useLoader(gltfLoader, modelPath);
 
   const camera = useThree((state) => state.camera);
 
@@ -227,7 +237,7 @@ function ProductModel({
             key={slot.id}
             scene={gltf.scene}
             slot={slot}
-            name={product.name}
+            name={exhibit.title}
             isTapped={isTapped}
             onPointerOver={(event) => {
               event.stopPropagation();
@@ -251,7 +261,7 @@ function ProductModel({
             key={slot.id}
             scene={gltf.scene}
             slot={slot}
-            name={product.name}
+            name={exhibit.title}
             isTapped={isTapped}
             onPointerOver={(event) => {
               event.stopPropagation();
@@ -455,29 +465,29 @@ function ProductOutline({ scene }: { scene: THREE.Object3D }) {
 export function ShelfProducts({
   parent,
   bone,
-  products,
+  exhibits,
   slots,
   onProductSelect,
   onProductSelectSound,
   tappedProductId,
   onProductTap,
 }: ShelfProductsProps) {
-  const layout = createShelfLayout(products, slots);
+  const layout = createShelfLayout(exhibits, slots);
 
   return (
     <>
-      {layout.map(({ product, slots }) => (
+      {layout.map(({ exhibit, slots }) => (
         <ProductModel
-          key={product.id}
-          product={product}
+          key={exhibit.id}
+          exhibit={exhibit}
           slots={slots}
           parent={parent}
           bone={bone}
           onProductSelect={onProductSelect}
           onProductSelectSound={onProductSelectSound}
-          isTapped={tappedProductId === product.id}
+          isTapped={tappedProductId === exhibit.id}
           onProductTap={() => {
-            onProductTap(product.id);
+            onProductTap(exhibit.id);
           }}
         />
       ))}

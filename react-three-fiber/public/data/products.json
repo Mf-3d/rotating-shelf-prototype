@@ -1,12 +1,18 @@
 [
   {
     "id": "cardboard-box",
-    "name": "Cardboard Box",
-    "model": "models/cardboard-box.glb"
+    "title": "Cardboard Box",
+    "iconPath": "/assets/images/cardboard-box.png",
+    "models": {
+      "rotatingShelf": "/assets/models/cardboard-box.glb"
+    }
   },
   {
     "id": "cliibot",
-    "name": "Cliibot",
-    "model": "models/blue-robot.glb"
+    "title": "Cliibot",
+    "iconPath": "/assets/images/cliibot.png",
+    "models": {
+      "rotatingShelf": "/assets/models/blue-robot.glb"
+    }
   }
 ]

@@ -1,17 +1,17 @@
-import type { Product } from "../products/Product";
+import type { Exhibit } from "../../../../shared/domain/exhibits/Exhibit";
 import type { ShelfSlot } from "./ShelfSlot";
 
-export type ProductPlacement = {
-  product: Product;
+export type ExhibitPlacement = {
+  exhibit: Exhibit;
   slots: ShelfSlot[];
 };
 
 export function createShelfLayout(
-  products: Product[],
+  exhibits: Exhibit[],
   slots: ShelfSlot[],
-): ProductPlacement[] {
-  return products.map((product) => ({
-    product,
-    slots: slots.filter((slot) => slot.productId === product.id),
+): ExhibitPlacement[] {
+  return exhibits.map((exhibit) => ({
+    exhibit,
+    slots: slots.filter((slot) => slot.productId === exhibit.id),
   }));
 }

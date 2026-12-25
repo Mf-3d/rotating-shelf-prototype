@@ -10,7 +10,7 @@ function ProductDetail() {
 }
 
 function Home() {
-  const { products, shelfSlots, isLoading, error } = useShelfData();
+  const { exhibits, shelfSlots, isLoading, error } = useShelfData();
 
   if (isLoading) {
     return <div>Loading...</div>;
@@ -20,7 +20,7 @@ function Home() {
     return <div>{error}</div>;
   }
 
-  return <ShelfScene products={products} shelfSlots={shelfSlots} />;
+  return <ShelfScene exhibits={exhibits} shelfSlots={shelfSlots} />;
 }
 
 export default function App(): React.JSX.Element {

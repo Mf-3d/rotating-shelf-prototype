@@ -1,12 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { createShelfLayout } from "./ShelfLayout";
-import type { Product } from "../products/Product";
 import type { ShelfSlot } from "./ShelfSlot";
+import type { Exhibit } from "../../../../shared/domain/exhibits/Exhibit";
 
 describe("createShelfLayout", () => {
-  const products: Product[] = [
-    { id: "product-a", name: "Product A", model: "/models/a.glb" },
-    { id: "product-b", name: "Product B", model: "/models/b.glb" },
+  const exhibits: Exhibit[] = [
+    {
+      id: "product-a",
+      title: "Product A",
+      iconPath: "assets/images/product-a.png",
+      models: { rotatingShelf: "/models/a.glb" },
+    },
+    {
+      id: "product-b",
+      title: "Product B",
+      iconPath: "assets/images/product-b.png",
+      models: { rotatingShelf: "/models/b.glb" },
+    },
   ];
 
   const slots: ShelfSlot[] = [
@@ -28,15 +38,15 @@ describe("createShelfLayout", () => {
   ];
 
   it("商品ごとに対応するスロットをまとめる", () => {
-    const result = createShelfLayout(products, slots);
+    const result = createShelfLayout(exhibits, slots);
 
     expect(result).toEqual([
       {
-        product: products[0],
+        exhibit: exhibits[0],
         slots: [slots[0], slots[2]],
       },
       {
-        product: products[1],
+        exhibit: exhibits[1],
         slots: [slots[1]],
       },
     ]);
@@ -44,12 +54,25 @@ describe("createShelfLayout", () => {
 
   it("対応するスロットがない商品も含める", () => {
     const result = createShelfLayout(
-      [...products, { id: "product-c", name: "Product C", model: "/models/c.glb" }],
+      [
+        ...exhibits,
+        {
+          id: "product-c",
+          title: "Product C",
+          iconPath: "assets/images/product-c.png",
+          models: { rotatingShelf: "/models/c.glb" },
+        },
+      ],
       slots,
     );
 
     expect(result[2]).toEqual({
-      product: { id: "product-c", name: "Product C", model: "/models/c.glb" },
+      exhibit: {
+        id: "product-c",
+        title: "Product C",
+        iconPath: "assets/images/product-c.png",
+        models: { rotatingShelf: "/models/c.glb" },
+      },
       slots: [],
     });
   });
@@ -59,11 +82,11 @@ describe("createShelfLayout", () => {
   });
 
   it("スロットがない場合は各商品のスロットが空になる", () => {
-    const result = createShelfLayout(products, []);
+    const result = createShelfLayout(exhibits, []);
 
     expect(result).toEqual([
-      { product: products[0], slots: [] },
-      { product: products[1], slots: [] },
+      { exhibit: exhibits[0], slots: [] },
+      { exhibit: exhibits[1], slots: [] },
     ]);
   });
 
@@ -77,7 +100,7 @@ describe("createShelfLayout", () => {
       },
     ];
 
-    const result = createShelfLayout(products, rotatedSlots);
+    const result = createShelfLayout(exhibits, rotatedSlots);
 
     expect(result[0].slots).toEqual(rotatedSlots);
   });

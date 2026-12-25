@@ -4,16 +4,16 @@ import { Shelf } from "./Shelf";
 import { RetroRenderer } from "../../../shared/components/RetroRenderer";
 import { CheckerboardGround } from "../../../shared/components/CheckerboardGround";
 import { useState } from "react";
-import type { Product } from "../domain/products/Product";
 import type { ShelfSlot } from "../domain/shelf/ShelfSlot";
+import type { Exhibit } from "../../../shared/domain/exhibits/Exhibit";
 
 type ShelfSceneProps = {
-  products: Product[];
+  exhibits: Exhibit[];
   shelfSlots: ShelfSlot[];
 };
 
 export function ShelfScene({
-  products,
+  exhibits,
   shelfSlots,
 }: ShelfSceneProps): React.JSX.Element {
   const [tappedProductId, setTappedProductId] = useState<string | null>(null);
@@ -59,7 +59,7 @@ export function ShelfScene({
       <CheckerboardGround />
 
       <Shelf
-        products={products}
+        exhibits={exhibits}
         slots={shelfSlots}
         tappedProductId={tappedProductId}
         onProductTap={setTappedProductId}
