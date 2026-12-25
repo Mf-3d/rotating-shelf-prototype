@@ -11,7 +11,11 @@ export async function loadShelfData() {
     throw new Error("Failed to load shelf data");
   }
 
-  const exhibits = ExhibitsSchema.parse(exhibitsData);
+  const allExhibits = ExhibitsSchema.parse(exhibitsData);
+
+const exhibits = allExhibits.filter(
+  (exhibit) => exhibit.models.rotatingShelf,
+);
 
   const shelfSlotsJson: unknown = await shelfSlotsResponse.json();
   const shelfSlots = ShelfSlotsSchema.parse(shelfSlotsJson);
