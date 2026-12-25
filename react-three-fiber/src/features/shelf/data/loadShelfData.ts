@@ -1,18 +1,17 @@
 import { ExhibitsSchema } from "../../../shared/domain/exhibits/ExhibitSchema";
 import { ShelfSlotsSchema } from "./schemas/ShelfSlotSchema";
+import exhibitsData from "../../../shared/data/exhibits.json";
 
 export async function loadShelfData() {
-  const [productsResponse, shelfSlotsResponse] = await Promise.all([
-    fetch(`${import.meta.env.BASE_URL}data/products.json`),
-    fetch(`${import.meta.env.BASE_URL}data/shelf-slots.json`),
-  ]);
+  const shelfSlotsResponse = await fetch(
+    `${import.meta.env.BASE_URL}data/shelf-slots.json`,
+  );
 
-  if (!productsResponse.ok || !shelfSlotsResponse.ok) {
+  if (!shelfSlotsResponse.ok) {
     throw new Error("Failed to load shelf data");
   }
 
-  const productsJson: unknown = await productsResponse.json();
-  const exhibits = ExhibitsSchema.parse(productsJson);
+  const exhibits = ExhibitsSchema.parse(exhibitsData);
 
   const shelfSlotsJson: unknown = await shelfSlotsResponse.json();
   const shelfSlots = ShelfSlotsSchema.parse(shelfSlotsJson);

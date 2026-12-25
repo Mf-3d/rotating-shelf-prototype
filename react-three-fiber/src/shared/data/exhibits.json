@@ -1,0 +1,31 @@
+[
+  {
+    "id": "cardboard-box",
+    "title": "Cardboard Box",
+    "iconPath": "assets/images/cardboard-box.png",
+    "models": {
+      "rotatingShelf": "assets/models/cardboard-box.glb"
+    }
+  },
+  {
+    "id": "cliibot",
+    "title": "Cliibot",
+    "description": "小さなクリオネ型ロボット",
+    "type": "application",
+    "iconPath": "assets/images/cliibot.png",
+    "models": {
+      "rotatingShelf": "assets/models/blue-robot.glb",
+      "gallery": "assets/models/cliibot-trio.glb"
+    }
+  },
+  {
+    "id": "nyonk-engine",
+    "title": "Nyonk-engine",
+    "description": "猫のマスコット",
+    "type": "library",
+    "iconPath": "assets/images/nyonk-engine.png",
+    "models": {
+      "gallery": "assets/models/nyonk-engine-twin.glb"
+    }
+  }
+]
