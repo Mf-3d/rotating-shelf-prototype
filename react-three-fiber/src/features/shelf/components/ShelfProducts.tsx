@@ -13,6 +13,7 @@ import { useMemo, useRef, useState } from "react";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
 import { ProductTooltip } from "./ProductTooltip";
 import type { Exhibit } from "../../../shared/domain/exhibits/Exhibit";
+import { resolveAssetPath } from "../../../shared/assets/resolveAssetPath";
 
 type ShelfProductsProps = {
   parent: THREE.Object3D;
@@ -169,7 +170,13 @@ function ProductModel({
 }: ProductModelProps) {
   const [pointerType, setPointerType] = useState<string>("mouse");
 
-  const modelPath = `${import.meta.env.BASE_URL}${exhibit.models.rotatingShelf}`;
+  const relativeModelPath = exhibit.models.rotatingShelf;
+
+  if (!relativeModelPath) {
+    throw new Error(`Gallery model not found for exhibit: ${exhibit.id}`);
+  }
+
+  const modelPath = resolveAssetPath(relativeModelPath);
 
   if (!modelPath) {
     throw new Error(

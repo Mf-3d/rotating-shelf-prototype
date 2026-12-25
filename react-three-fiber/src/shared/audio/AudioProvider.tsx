@@ -2,14 +2,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AudioContext } from "./AudioContext";
 import { audioManager } from "./audioInstance";
 import { audioAssets } from "./audioAssets";
+import { resolveAssetPath } from "../assets/resolveAssetPath";
 
 type AudioProviderProps = {
   children: ReactNode;
 };
 
-export function AudioProvider({
-  children,
-}: AudioProviderProps): React.JSX.Element {
+export function AudioProvider({ children }: AudioProviderProps): React.JSX.Element {
   const [isAudioReady, setIsAudioReady] = useState(false);
   const [isAudioUnlocked, setIsAudioUnlocked] = useState(false);
 
@@ -18,8 +17,8 @@ export function AudioProvider({
 
     Promise.all(
       Object.values(audioAssets).map((asset) =>
-        audioManager.loadSound(asset.id, asset.src),
-      ),
+        audioManager.loadSound(asset.id, resolveAssetPath(asset.src))
+      )
     )
       .then(() => {
         if (isMounted) {
