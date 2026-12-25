@@ -171,8 +171,6 @@ function ProductModel({
 
   const modelPath = `${import.meta.env.BASE_URL}${exhibit.models.rotatingShelf}`;
 
-  console.log("BASE_URL:", import.meta.env.BASE_URL);
-  console.log("modelPath:", modelPath);
   if (!modelPath) {
     throw new Error(
       `Rotating shelf model not found for exhibit: ${exhibit.id}`,
